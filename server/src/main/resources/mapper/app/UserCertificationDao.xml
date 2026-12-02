@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sqx.modules.app.dao.UserCertificationDao">
+
+    <select id="queryCertification" resultType="com.sqx.modules.app.entity.UserCertification">
+        select uc.* from user_certification uc
+        left join tb_user u on u.user_id=uc.user_id
+        where 1=1
+        <if test="userName!=null and userName!=''">
+            and u.user_name like concat('%',#{userName},'%')
+        </if>
+        <if test="phone!=null and phone!=''">
+            and u.phone like concat('%',#{phone},'%')
+        </if>
+        <if test="idNumber!=null and idNumber!=''">
+            and uc.id_number like concat('%',#{idNumber},'%')
+        </if>
+        <if test="status!=null and status!=''">
+            and uc.status=#{status}
+        </if>
+        <if test="name!=null and name!=''">
+            and uc.name like #{name}
+        </if>
+        order by uc.create_time desc
+    </select>
+    <select id="queryUserCertification" resultType="com.sqx.modules.app.entity.UserEntity">
+        SELECT
+        *
+        FROM
+        tb_user
+        WHERE
+        1=1
+        <if test="name!=null and name !=''">
+            and user_name like #{name}
+        </if>
+        <if test="phone!=null and phone!=''">
+            and phone like #{phone}
+        </if>
+        and is_authentication=1
+        order by create_time desc
+    </select>
+    <select id="getAgentAuthCount" resultType="java.lang.Integer">
+        select count(*) from user_certification uc,tb_user u where u.user_id = uc.user_id
+        <if test="userEntity.agentProvince!=null and userEntity.agentProvince!=''">
+            and uc.province = #{userEntity.agentProvince}
+        </if>
+        <if test="userEntity.agentCity!=null and userEntity.agentCity!=''">
+            and (uc.city = #{userEntity.agentCity} or uc.province = #{userEntity.agentCity})
+        </if>
+        <if test="userEntity.agentDistrict!=null and userEntity.agentDistrict!=''">
+            and uc.district = #{userEntity.agentDistrict}
+        </if>
+        and uc.status = #{status}
+    </select>
+</mapper>

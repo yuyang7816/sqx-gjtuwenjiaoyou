@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.sqx.modules.gift.dao.GiftUserDao">
+
+    <select id="selectGiftUserList" resultType="com.sqx.modules.gift.entity.GiftUser">
+        select g.*,u.user_name as userName,u.phone,s.user_name as sendUserName,s.phone as sendPHone from gift_user g
+        left join tb_user u on u.user_id = g.user_id
+        left join tb_user s on s.user_id = g.send_user_id
+        where 1=1
+        <if test="userId!=null">
+            and g.user_id=#{userId}
+        </if>
+        <if test="sendUserId!=null">
+            and g.send_user_id=#{sendUserId}
+        </if>
+        <if test="userName!=null and userName!=''">
+            and u.user_name like concat('%',#{userName},'%')
+        </if>
+        <if test="sendUserName!=null and sendUserName!=''">
+            and s.user_name like concat('%',#{sendUserName},'%')
+        </if>
+        <if test="phone!=null and phone!=''">
+            and u.phone = #{phone}
+        </if>
+        <if test="sendPhone!=null and sendPhone!=''">
+            and s.phone = #{sendPhone}
+        </if>
+        <if test="giftName!=null and giftName!=''">
+            and g.gift_name like concat('%',#{giftName},'%')
+        </if>
+        order by g.create_time desc
+    </select>
+
+    <select id="selectNewGiftUser" resultType="Map">
+        select g.gift_name as giftName, u.user_name as userName,s.avatar, s.user_name as takingUserName,g.create_time as createTime
+        from gift_user g
+        left join tb_user u on u.user_id = g.user_id
+        left join tb_user s on s.user_id = g.send_user_id
+        order by g.create_time desc limit 5
+    </select>
+
+    <select id="selectSumMoneyByTime" resultType="Double">
+        select ifnull(sum(gift_money),0.00) from gift_user
+        where 1=1
+        <if test="flag!=null and flag==1">
+            and date_format(create_time,'%Y-%m-%d')=date_format(#{time},'%Y-%m-%d')
+        </if>
+        <if test="flag!=null and flag==2">
+            and date_format(create_time,'%Y-%m')=date_format(#{time},'%Y-%m')
+        </if>
+        <if test="flag!=null and flag==3">
+            and date_format(create_time,'%Y')=date_format(#{time},'%Y')
+        </if>
+    </select>
+
+    <select id="selectOrdersMoneyByTime" resultType="BigDecimal">
+        select
+        <if test="type==1">
+            ifnull(sum(gift_money),0.00)
+        </if>
+        <if test="type==2">
+            ifnull(sum(ping_money),0.00)
+        </if>
+        from gift_user
+        where 1=1
+        <if test="flag!=null and flag==1">
+            and date_format(create_time,'%Y-%m-%d')=date_format(#{time},'%Y-%m-%d')
+        </if>
+        <if test="flag!=null and flag==2">
+            and date_format(create_time,'%Y-%m')=date_format(#{time},'%Y-%m')
+        </if>
+        <if test="flag!=null and flag==3">
+            and date_format(create_time,'%Y')=date_format(#{time},'%Y')
+        </if>
+    </select>
+
+    <select id="selectConsumptionList" resultType="Map">
+        select u.user_id as userId,u.user_name as userName,u.phone,u.sex,u.label,u.avatar,
+        sum(s.money) as money
+        from user_money_details s
+        left join tb_user u on u.user_id = s.user_id
+        where u.user_id is not null and s.classify in (6,7)
+        <if test="type!=null and type==1">
+            and date_format(s.create_time,'%Y-%m-%d')=date_format(now(),'%Y-%m-%d')
+        </if>
+        <if test="type!=null and type==2">
+            and date_format(s.create_time,'%Y-%m')=date_format(now(),'%Y-%m')
+        </if>
+        <if test="userName!=null and userName!=''">
+            and u.user_name like concat('%',#{userName},'%')
+        </if>
+        <if test="phone!=null and phone!=''">
+            and u.phone = #{phone}
+        </if>
+        group by s.user_id
+        order by money desc
+    </select>
+
+    <select id="selectIncomeList" resultType="Map">
+        select u.user_id as userId,u.user_name as userName,u.phone,u.sex,u.label,u.avatar,sum(g.gift_money) as money
+        from gift_user g
+        left join tb_user u on u.user_id = g.user_id
+        where u.user_id is not null
+        <if test="type!=null and type==1">
+            and date_format(g.create_time,'%Y-%m-%d')=date_format(now(),'%Y-%m-%d')
+        </if>
+        <if test="type!=null and type==2">
+            and date_format(g.create_time,'%Y-%m')=date_format(now(),'%Y-%m')
+        </if>
+        <if test="userName!=null and userName!=''">
+            and u.user_name like concat('%',#{userName},'%')
+        </if>
+        <if test="phone!=null and phone!=''">
+            and u.phone = #{phone}
+        </if>
+        group by g.user_id
+        order by money desc
+    </select>
+
+    <select id="selectGiftUserListByTalkId" resultType="Map">
+        select u.user_id as userId,u.user_name as userName,u.label,u.avatar,
+               g.gift_money as giftMoney,g.gift_name as giftName,g.gift_img as giftImg,g.create_time as createTime
+        from gift_user g
+        left join tb_user u on u.user_id = g.send_user_id
+        where u.user_id is not null
+        and g.talk_id=#{talkId}
+        order by g.create_time desc
+    </select>
+
+</mapper>

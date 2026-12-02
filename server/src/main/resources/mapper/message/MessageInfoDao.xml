@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.sqx.modules.message.dao.MessageInfoDao">
+
+    <update id="updateSendState">
+          update message_info s set s.is_see=2 where s.user_id=#{userId} and s.state=#{state}
+    </update>
+
+    <select id="selectActivityMessageList" resultType="com.sqx.modules.message.entity.MessageInfo">
+        select m.* from message_info m
+        left join tb_user u on u.user_id=m.user_id
+        left join tb_user bu on bu.user_id=m.by_user_id
+        where `state`=#{state}
+        <if test="userId!=null">
+            and m.user_id=#{userId} and bu.user_id is not null
+        </if>
+        <if test="byUserId!=null">
+            and m.by_user_id=#{byUserId} and u.user_id is not null
+        </if>
+        group by m.by_user_id
+        order by create_at desc
+    </select>
+
+</mapper>

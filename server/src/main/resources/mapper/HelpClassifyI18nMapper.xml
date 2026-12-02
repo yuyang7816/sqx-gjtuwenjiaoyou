@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sqx.modules.helpCenter.mapper.HelpClassifyI18nMapper">
+
+    <resultMap id="BaseResultMap" type="com.sqx.modules.helpCenter.entity.HelpClassifyI18n">
+            <id property="id" column="id" jdbcType="BIGINT"/>
+            <result property="helpClassifyId" column="help_classify_id" jdbcType="INTEGER"/>
+            <result property="helpClassifyName" column="help_classify_name" jdbcType="VARCHAR"/>
+            <result property="languageType" column="language_type" jdbcType="VARCHAR"/>
+            <result property="languageName" column="language_name" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id,help_classify_id,help_classify_name,
+        language_type,language_name
+    </sql>
+</mapper>

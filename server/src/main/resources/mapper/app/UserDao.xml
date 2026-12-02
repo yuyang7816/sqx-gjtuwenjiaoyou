@@ -1,0 +1,633 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.sqx.modules.app.dao.UserDao">
+    <update id="updateArea">
+        update tb_user
+        <set>
+            <if test="userEntity.agentProvince!=null and userEntity.agentProvince!=''">
+                agent_province=#{userEntity.agentProvince},
+            </if>
+            <if test="userEntity.agentProvince==null or userEntity.agentProvince==''">
+                agent_province=null,
+            </if>
+            <if test="userEntity.agentCity!=null and userEntity.agentCity!=''">
+                agent_city=#{userEntity.agentCity},
+            </if>
+            <if test="userEntity.agentCity==null or userEntity.agentCity==''">
+                agent_city=null,
+            </if>
+            <if test="userEntity.agentDistrict!=null and userEntity.agentDistrict!=''">
+                agent_district=#{userEntity.agentDistrict},
+            </if>
+            <if test="userEntity.agentDistrict==null or userEntity.agentDistrict==''">
+                agent_district=null,
+            </if>
+            <if test="userEntity.agentRate!=null or userEntity.agentDistrict!=''">
+                agent_rate=#{userEntity.agentRate},
+            </if>
+        </set>
+        where user_id = #{userEntity.userId}
+    </update>
+
+
+    <select id="selectUserPage" resultType="com.sqx.modules.app.entity.UserEntity">
+        select u.*,m.money,su.username as sysUserName
+        from tb_user u
+        left join user_money m on m.user_id=u.user_id
+        left join sys_user su on su.user_id=u.sys_user_id
+        where 1=1
+        <if test="search!=null and search!=''">
+            and (u.user_id like concat('%',#{search},'%') or u.phone like concat('%',#{search},'%') or u.user_name like concat('%',#{search},'%') )
+        </if>
+        <if test="sex!=null and sex!=0">
+            and u.sex=#{sex}
+        </if>
+        <if test="platform!=null and platform!=''">
+            and u.platform=#{platform}
+        </if>
+        <if test="sysPhone!=null and sysPhone!=''">
+            and u.sys_phone=#{sysPhone}
+        </if>
+        <if test="status!=null and status!=0">
+            and u.status=#{status}
+        </if>
+        <if test="startTime!=null and startTime!=''">
+            and date_format(u.create_time,'%Y-%m-%d')>=date_format(#{startTime},'%Y-%m-%d')
+        </if>
+        <if test="endTime!=null and endTime!=''">
+            and date_format(u.create_time,'%Y-%m-%d')&lt;=date_format(#{endTime},'%Y-%m-%d')
+        </if>
+        <if test="userName!=null and userName!=''">
+            and u.user_name like CONCAT('%',#{userName},'%')
+        </if>
+        <if test="province!=null and province!=''">
+            and u.province like CONCAT('%',#{province},'%')
+        </if>
+        <if test="email!=null and email!=''">
+            and u.email like CONCAT('%',#{email},'%')
+        </if>
+        <if test="city!=null and city!=''">
+            and u.city like CONCAT('%',#{city},'%')
+        </if>
+        <if test="isVip!=null">
+            and u.is_vip = #{isVip}
+        </if>
+        <if test="sysUser!=null and sysUser!=0">
+            and u.sys_user_id is not null
+        </if>
+        <if test="sysUser!=null and sysUser==0">
+            and u.sys_user_id is null
+        </if>
+        <if test="circleId!=null and circleId!=''">
+            and u.user_id in (select user_id from user_circle_info where group_plan_id = #{circleId})
+        </if>
+        <if test="isAgent!=null">
+            <if test="isAgent==0">
+                and u.agent_province is null
+            </if>
+            <if test="isAgent==1">
+                and u.agent_province is not null
+            </if>
+        </if>
+        <if test="inviterCode!=null and inviterCode!=''">
+            and u.inviter_code=#{inviterCode}
+        </if>
+        <if test="isAuthentication!=null and isAuthentication!=-1">
+            <if test="isAuthentication!=null and isAuthentication!=-1">
+                <if test="isAuthentication==2">
+                    and zhi_rate>0
+                </if>
+                <if test="isAuthentication==1">
+                    and u.is_authentication=1
+                </if>
+                <if test="isAuthentication==0">
+                    and (u.is_authentication=0 or u.is_authentication is null)
+                </if>
+                <if test="isAuthentication==3">
+                    and u.consortia_id=1
+                </if>
+                <if test="isAuthentication==4">
+                    and (u.consortia_id=0 or u.consortia_id is null)
+                </if>
+                <if test="isAuthentication==5">
+                    and (u.photo is not null or u.content is not null or u.age is not null)
+                </if>
+            </if>
+        </if>
+        <if test="isActivity!=null and isActivity==1">
+            and u.is_activity=#{isActivity}
+        </if>
+        <if test="isActivity!=null and isActivity==2">
+            and (u.is_activity=#{isActivity} or u.is_activity=2)
+        </if>
+        <if test="isNotUserIssue!=null">
+            and u.user_id not in (select user_id from user_issue)
+        </if>
+        order by u.create_time desc
+    </select>
+
+
+    <select id="queryInviterCount" resultType="int">
+        select count(*)
+        from tb_user
+        where inviter_code = #{inviterCode}
+    </select>
+    <select id="queryUserCount" resultType="int">
+        select count(*)from tb_user where 1=1
+        <if test="type==1">
+            and date_format(create_time,'%Y-%m-%d')=date_format(#{date},'%Y-%m-%d')
+        </if>
+        <if test="type==2">
+            and date_format(create_time,'%Y-%m')=date_format(#{date},'%Y-%m')
+        </if>
+        <if test="type==3">
+            and date_format(create_time,'%Y')=date_format(#{date},'%Y')
+        </if>
+
+    </select>
+
+    <select id="queryUserBySexCount" resultType="int">
+        select count(*)from tb_user
+        where 1=1
+        <if test="sex!=null">
+            and sex=#{sex}
+        </if>
+        <if test="type==1">
+            and date_format(create_time,'%Y-%m-%d')=date_format(#{date},'%Y-%m-%d')
+        </if>
+        <if test="type==2">
+            and date_format(create_time,'%Y-%m')=date_format(#{date},'%Y-%m')
+        </if>
+        <if test="type==3">
+            and date_format(create_time,'%Y')=date_format(#{date},'%Y')
+        </if>
+
+    </select>
+
+    <select id="queryUserByPhoneCount" resultType="int">
+        select count(*)from tb_user where phone is not null
+        <if test="type==1">
+            and date_format(create_time,'%Y-%m-%d')=date_format(#{date},'%Y-%m-%d')
+        </if>
+        <if test="type==2">
+            and date_format(create_time,'%Y-%m')=date_format(#{date},'%Y-%m')
+        </if>
+        <if test="type==3">
+            and date_format(create_time,'%Y')=date_format(#{date},'%Y')
+        </if>
+
+    </select>
+
+
+    <select id="queryPayMoney" resultType="Double">
+        select sum(money) from pay_details where `state`=1
+        <if test="type==1">
+            and date_format(create_time,'%Y-%m-%d')=date_format(#{date},'%Y-%m-%d')
+        </if>
+        <if test="type==2">
+            and date_format(create_time,'%Y-%m')=date_format(#{date},'%Y-%m')
+        </if>
+        <if test="type==3">
+            and date_format(create_time,'%Y')=date_format(#{date},'%Y')
+        </if>
+    </select>
+
+    <select id="queryCourseOrder" resultType="com.sqx.modules.app.response.CourseOrderResponse">
+        select * from (
+        select c.course_id as courseId,sum(o.pay_money) as 'coursemoney' ,count(*) as 'coursenum',any_value(c.title) as
+        'coursename' from orders o , course c where o.course_id=c.course_id and o.status=1 and o.orders_type=1
+        <if test="type==1">
+            and date_format(o.create_time,'%Y-%m-%d')=date_format(#{date},'%Y-%m-%d')
+        </if>
+        <if test="type==2">
+            and date_format(o.create_time,'%Y-%m')=date_format(#{date},'%Y-%m')
+        </if>
+        <if test="type==3">
+            and date_format(o.create_time,'%Y')=date_format(#{date},'%Y')
+        </if>
+        group by c.course_id
+        ) a
+        order by a.coursenum desc
+    </select>
+    <select id="userMessage" resultType="int">
+        select count(*) from tb_user t ,user_vip v where t.user_id=v.user_id and is_vip=1
+        <if test="type==1">
+            and date_format(t.create_time,'%Y-%m-%d')=date_format(#{date},'%Y-%m-%d')
+        </if>
+        <if test="type==2">
+            and date_format(t.create_time,'%Y-%m')=date_format(#{date},'%Y-%m')
+        </if>
+        <if test="type==3">
+            and date_format(t.create_time,'%Y')=date_format(#{date},'%Y')
+        </if>
+    </select>
+
+
+    <insert id="insertUser" parameterType="com.sqx.modules.app.entity.UserEntity" useGeneratedKeys="true"
+            keyProperty="userId">
+        INSERT INTO tb_user
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="null != userName and '' != userName">
+                user_name,
+            </if>
+            <if test="null != phone and '' != phone">
+                phone,
+            </if>
+            <if test="null != avatar and '' != avatar">
+                avatar,
+            </if>
+            <if test="null != sex and '' != sex">
+                sex,
+            </if>
+            <if test="null != age and '' != age">
+                age,
+            </if>
+            <if test="null != openId and '' != openId">
+                open_id,
+            </if>
+            <if test="null != wxOpenId and '' != wxOpenId">
+                wx_open_id,
+            </if>
+            <if test="null != password and '' != password">
+                password,
+            </if>
+            <if test="null != createTime and '' != createTime">
+                create_time,
+            </if>
+            <if test="null != updateTime and '' != updateTime">
+                update_time,
+            </if>
+            <if test="null != appleId and '' != appleId">
+                apple_id,
+            </if>
+            <if test="null != sysPhone and '' != sysPhone">
+                sys_phone,
+            </if>
+            <if test="null != status and '' != status">
+                status,
+            </if>
+            <if test="null != platform and '' != platform">
+                platform,
+            </if>
+            <if test="null != jifen and '' != jifen">
+                jifen,
+            </if>
+            <if test="null != invitationCode and '' != invitationCode">
+                invitation_code,
+            </if>
+            <if test="null != inviterCode and '' != inviterCode">
+                inviter_code,
+            </if>
+            <if test="null != clientid and '' != clientid">
+                clientid,
+            </if>
+            <if test="null != zhiFuBaoName and '' != zhiFuBaoName">
+                zhi_fu_bao_name,
+            </if>
+            <if test="null != zhiFuBao and '' != zhiFuBao">
+                zhi_fu_bao,
+            </if>
+            <if test="null != rate">
+                rate,
+            </if>
+            <if test="null != zhiRate">
+                zhi_rate,
+            </if>
+            <if test="null != feiRate">
+                fei_rate
+            </if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="null != userName and '' != userName">
+                #{userName},
+            </if>
+            <if test="null != phone and '' != phone">
+                #{phone},
+            </if>
+            <if test="null != avatar and '' != avatar">
+                #{avatar},
+            </if>
+            <if test="null != sex and '' != sex">
+                #{sex},
+            </if>
+            <if test="null != age and '' != age">
+                #{age},
+            </if>
+            <if test="null != openId and '' != openId">
+                #{openId},
+            </if>
+            <if test="null != wxOpenId and '' != wxOpenId">
+                #{wxOpenId},
+            </if>
+            <if test="null != password and '' != password">
+                #{password},
+            </if>
+            <if test="null != createTime and '' != createTime">
+                #{createTime},
+            </if>
+            <if test="null != updateTime and '' != updateTime">
+                #{updateTime},
+            </if>
+            <if test="null != appleId and '' != appleId">
+                #{appleId},
+            </if>
+            <if test="null != sysPhone and '' != sysPhone">
+                #{sysPhone},
+            </if>
+            <if test="null != status and '' != status">
+                #{status},
+            </if>
+            <if test="null != platform and '' != platform">
+                #{platform},
+            </if>
+            <if test="null != jifen and '' != jifen">
+                #{jifen},
+            </if>
+            <if test="null != invitationCode and '' != invitationCode">
+                #{invitationCode},
+            </if>
+            <if test="null != inviterCode and '' != inviterCode">
+                #{inviterCode},
+            </if>
+            <if test="null != clientid and '' != clientid">
+                #{clientid},
+            </if>
+            <if test="null != zhiFuBaoName and '' != zhiFuBaoName">
+                #{zhiFuBaoName},
+            </if>
+            <if test="null != zhiFuBao and '' != zhiFuBao">
+                #{zhiFuBao},
+            </if>
+            <if test="null != rate ">
+                #{rate},
+            </if>
+            <if test="null != zhiRate ">
+                #{zhiRate},
+            </if>
+            <if test="null != feiRate ">
+                #{feiRate}
+            </if>
+        </trim>
+    </insert>
+    <select id="takingOrdersMessage" resultType="com.sqx.modules.app.response.TakingOrderResponse">
+        SELECT
+        SUM( o.order_number ) AS orderNumber,
+        g.game_name,
+        SUM( o.pay_money ) AS payMoney
+        FROM
+        ( orders o LEFT JOIN order_taking t ON o.order_taking_id = t.id )
+        LEFT JOIN game g ON g.id = t.game_id
+        WHERE
+        o.state = 1
+        <if test="type==1">
+            and date_format("o.create_time",'%y-%M-%d')=date_format(#{date},'%y-%M-%d')
+        </if>
+        <if test="type==2">
+            and date_format("o.create_time",'%y-%M-%d')=date_format(#{date},'%y-%M-%d')
+        </if>
+        <if test="type==3">
+            and date_format("o.create_time",'%y-%M-%d')=date_format(#{date},'%y-%M-%d')
+        </if>
+
+        GROUP BY
+        g.game_name
+    </select>
+
+
+    <select id="selectUserByUserId" resultType="com.sqx.modules.app.entity.UserEntity">
+        select *, (select count(*) from user_follow where user_id = #{byUserId}) as followCount
+        from tb_user
+        where user_id = #{userId}
+    </select>
+
+    <update id="updateUserConsortiaIsNullByUserId">
+        update tb_user
+        set consortia_id = null
+        where user_id = #{userId}
+    </update>
+
+    <update id="updateUserConsortiaIsNullByConsortiaId">
+        update tb_user
+        set consortia_id = null
+        where consortia_id = #{consortiaId}
+    </update>
+
+    <update id="updateUserClientIdIsNull">
+        update tb_user
+        set clientid=''
+        where clientid = #{clientid}
+    </update>
+    <update id="updateRestrict">
+        update tb_user
+        set restrict_province=#{userEntity.restrictProvince},
+            restrict_city=#{userEntity.restrictCity},
+            restrict_district=#{userEntity.restrictDistrict}
+        where user_id = #{userEntity.userId}
+    </update>
+
+    <select id="selectUserByOrdersCount" resultType="com.sqx.modules.app.entity.UserEntity">
+        SELECT count(*) as ordersCount,
+               u.*
+        FROM orders o
+                 left join tb_user u on o.order_taking_user_id = u.user_id
+        WHERE o.orders_type = 1
+          AND o.`state` = 2
+          and u.user_id is not null
+          and u.`status` = 1
+          and u.is_authentication = 1
+        group by o.order_taking_user_id
+        order by ordersCount desc
+    </select>
+
+    <select id="userPlatform" resultType="int">
+        select count(*)from tb_user where platform=#{platform}
+        <if test="type==1">
+            and date_format(create_time,'%Y-%m-%d')=date_format(#{date},'%Y-%m-%d')
+        </if>
+        <if test="type==2">
+            and date_format(create_time,'%Y-%m')=date_format(#{date},'%Y-%m')
+        </if>
+        <if test="type==3">
+            and date_format(create_time,'%Y')=date_format(#{date},'%Y')
+        </if>
+
+    </select>
+
+    <select id="selectUserByActivityUserId" resultType="com.sqx.modules.app.entity.UserEntity">
+        select u.*, aa.create_time as activityApplyTime
+        from activity a
+                 left join activity_apply aa on a.activity_id = aa.activity_id
+                 left join tb_user u on u.user_id = aa.user_id
+        where a.user_id = #{userId}
+        order by aa.create_time desc
+    </select>
+
+    <select id="selectTeamUserList" resultType="Map">
+        select * from (
+        select u.user_id as userId,u.user_name as userName,u.avatar,u.create_time as createTime,
+        (select ifnull(sum(money),0) from user_money_details um
+                                     where um.user_id = #{userId} and um.relation_id =u.user_id and um.user_level=#{type} ) as money
+        from tb_user u
+        where
+        <if test="type==1">
+            inviter_code=#{invitationCode}
+        </if>
+        <if test="type==2">
+            inviter_code in (select invitation_code from tb_user where inviter_code=#{invitationCode})
+        </if>
+        ) a order by money desc
+    </select>
+
+    <select id="selectOrdersMoneyCountByUserId" resultType="Double">
+        select
+        ifnull(sum(money),0.00)
+        from user_money_details
+        where user_id =#{userId}
+        and user_level=#{type}
+    </select>
+
+
+    <select id="selectUserCountByInvitationCode" resultType="Integer">
+        select count(*) from tb_user
+        where
+        <if test="type==1">
+            inviter_code=#{invitationCode}
+        </if>
+        <if test="type==2">
+            inviter_code in (select invitation_code from tb_user where inviter_code=#{invitationCode})
+        </if>
+    </select>
+    <select id="getArent" resultType="com.sqx.modules.app.entity.UserEntity">
+        select *
+        from tb_user u
+        where
+        <if test="province!=null and province!=''">
+            u.agent_province = #{province}
+        </if>
+        <if test="city!=null and city!=''">
+            and (u.agent_province = #{city} or u.agent_city =#{city})
+        </if>
+        <if test="district!=null and district!=''">
+            and u.agent_district = #{district}
+        </if>
+
+
+        <if test="province==null or province==''">
+            and u.agent_province is null
+        </if>
+        <if test="city==null or  city==''">
+            and (u.agent_province is null or u.agent_city is null)
+        </if>
+        <if test="district==null or district==''">
+            and u.agent_district is null
+        </if>
+
+
+    </select>
+    <select id="getAgentUserList" resultType="com.sqx.modules.app.entity.UserEntity">
+        SELECT
+        u.*
+        FROM
+        tb_user u,
+        activity_apply a,
+        activity c
+        where a.activity_id = c.activity_id and u.`user_id` = a.`user_id`
+        <if test="userEntity.userName!=null and userEntity.userName!=''">
+            and u.user_name like concat("%",#{userEntity.userName},"%")
+        </if>
+        <if test="userEntity.phone!=null and userEntity.phone!=''">
+            and u.phone like concat("%",#{userEntity.phone},"%")
+        </if>
+        <if test="agentProvince!=null and agentProvince!=''">
+            and c.activity_province = #{agentProvince}
+        </if>
+        <if test="agentCity!=null and agentCity!=''">
+            and (c.activity_city = #{agentCity} or c.activity_province = #{agentCity})
+        </if>
+        <if test="agentDistrict!=null and agentDistrict!=''">
+            and c.activity_district = #{agentDistrict}
+        </if>
+        GROUP BY user_id
+        order by c.create_time desc
+    </select>
+
+
+    <select id="queryByContent" resultType="com.sqx.modules.app.entity.dto.SearchUserDTO">
+        SELECT
+            a.user_id as userId,
+            a.user_name as userName,
+            a.avatar as userAvatar,
+            a.sex,
+            a.age,
+            (SELECT  count(*) from user_follow where follow_user_id=a.user_id) as fanscount
+        FROM
+            tb_user a
+        <where>
+            1=1
+            <if test="content != null and content != ''">
+                and (a.user_name LIKE concat ('%',#{content},'%') or a.phone LIKE concat ('%',#{content},'%'))
+            </if>
+        </where>
+            order by a.create_time desc
+    </select>
+
+
+    <select id="queryTodayInviterCount" resultType="int">
+        select count(*)
+        from tb_user
+        where inviter_code = #{inviterCode} and date_format(create_time,'%Y-%m-%d')=#{todayTime}
+    </select>
+
+    <select id="querySysUserForRand" resultType="com.sqx.modules.app.entity.dto.UserDTO">
+        SELECT
+            user_id as userId,
+            user_name as userName
+        FROM
+            tb_user
+        WHERE
+                user_id = ( SELECT user_id FROM ( SELECT user_id FROM tb_user WHERE sys_user_id IS NOT NULL ORDER BY RAND() LIMIT 1 ) AS subquery );
+    </select>
+
+    <select id="queryAllList" resultType="com.sqx.modules.app.entity.UserEntity">
+        select  * from tb_user where create_time BETWEEN #{startTime} AND #{endTime} and status=1
+    </select>
+
+    <update id="updateUserCreateCount">
+        update tb_user set
+        <if test="type==1">
+            create_count=create_count+#{createCount}
+        </if>
+        <if test="type==1">
+            create_count=create_count-#{createCount}
+        </if>
+        where user_id=#{userId}
+    </update>
+
+    <select id="selectNearbyFriend" resultType="com.sqx.modules.app.entity.UserEntity">
+        select * from (
+        select *,
+               (6371000 * acos( cos(radians(latitude)) * cos(radians(#{latitude})) * cos(radians(#{longitude}) - radians(longitude)) + sin(radians(latitude)) * sin(radians(#{latitude})) )) AS distance
+        from tb_user
+        where status=1 and avatar is not null and sex is not null and age is not null and latitude is not null and longitude is not null and is_friend=1
+        <if test="sex!=null">
+            and sex=#{sex}
+        </if>
+          <if test="maxAge!=null">
+            and age&lt;=#{maxAge}
+        </if>
+        <if test="minAge!=null">
+            and age>=#{minAge}
+        </if>
+        ) a where 1=1
+        <if test="maxDistance!=null">
+            and distance&lt;=#{maxDistance}
+        </if>
+        <if test="minDistance!=null">
+            and distance>=#{minDistance}
+        </if>
+        order by distance asc
+    </select>
+
+
+</mapper>

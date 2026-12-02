@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sqx.modules.coin.dao.CoinTypeDao">
+
+    <resultMap type="com.sqx.modules.coin.entity.CoinType" id="CoinTypeMap">
+        <result property="id" column="id" jdbcType="INTEGER"/>
+        <result property="coinValue" column="coin_value" jdbcType="INTEGER"/>
+        <result property="price" column="price" jdbcType="NUMERIC"/>
+        <result property="coinStatus" column="coin_status"/>
+        <result property="createTime" column="create_time" jdbcType="TIMESTAMP"/>
+        <result property="updateTime" column="update_time" jdbcType="TIMESTAMP"/>
+        <result property="remark" column="remark" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <!--查询单个-->
+    <select id="queryById" resultMap="CoinTypeMap">
+        select
+idcoin_valuepricecreate_timeupdate_timeremark
+        from coin_type
+        where id = #{id}
+    </select>
+
+    <!--查询指定行数据-->
+    <select id="queryAll" resultMap="CoinTypeMap">
+        select
+            id,
+            coin_value,
+            price,
+            coin_status,
+            create_time,
+            update_time,
+            remark
+        from coin_type
+        <where>
+            1=1
+            <if test="coinStatus != null and coinStatus != ''">
+                and coin_status = #{coinStatus}
+            </if>
+        </where>
+    </select>
+
+    <!--统计总行数-->
+    <select id="count" resultType="java.lang.Long">
+        select count(1)
+        from coin_type
+        <where>
+            <if test="id != null">
+                and id = #{id}
+            </if>
+            <if test="coinValue != null">
+                and coin_value = #{coinValue}
+            </if>
+            <if test="price != null">
+                and price = #{price}
+            </if>
+            <if test="createTime != null">
+                and create_time = #{createTime}
+            </if>
+            <if test="updateTime != null">
+                and update_time = #{updateTime}
+            </if>
+            <if test="remark != null and remark != ''">
+                and remark = #{remark}
+            </if>
+        </where>
+    </select>
+
+
+
+    <insert id="insertBatch" keyProperty="id" useGeneratedKeys="true">
+        insert into coin_type(coin_valuepricecreate_timeupdate_timeremark)
+        values
+        <foreach collection="entities" item="entity" separator=",">
+        (#{entity.coinValue}#{entity.price}#{entity.createTime}#{entity.updateTime}#{entity.remark})
+        </foreach>
+    </insert>
+
+    <insert id="insertOrUpdateBatch" keyProperty="id" useGeneratedKeys="true">
+        insert into coin_type(coin_valuepricecreate_timeupdate_timeremark)
+        values
+        <foreach collection="entities" item="entity" separator=",">
+            (#{entity.coinValue}#{entity.price}#{entity.createTime}#{entity.updateTime}#{entity.remark})
+        </foreach>
+        on duplicate key update
+coin_value = values(coin_value)price = values(price)create_time = values(create_time)update_time = values(update_time)remark = values(remark)
+    </insert>
+
+    <!--通过主键修改数据-->
+    <update id="update">
+        update coin_type
+        <set>
+            <if test="coinValue != null">
+                coin_value = #{coinValue},
+            </if>
+            <if test="price != null">
+                price = #{price},
+            </if>
+            <if test="createTime != null">
+                create_time = #{createTime},
+            </if>
+            <if test="updateTime != null">
+                update_time = #{updateTime},
+            </if>
+            <if test="remark != null and remark != ''">
+                remark = #{remark},
+            </if>
+        </set>
+        where id = #{id}
+    </update>
+
+    <!--通过主键删除-->
+    <delete id="deleteById">
+        delete from coin_type where id = #{id}
+    </delete>
+
+
+    <select id="appQuery" resultMap="CoinTypeMap">
+        select
+            id,
+            coin_value,
+            price,
+            coin_status,
+            create_time,
+            update_time,
+            remark
+        from
+            coin_type
+        where
+            coin_status = '1'
+        order by coin_value asc
+    </select>
+
+
+</mapper>
+

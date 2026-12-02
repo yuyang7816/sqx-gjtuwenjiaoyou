@@ -1,0 +1,266 @@
+{
+    "name" : "JiaoYou",
+    "appid" : "__UNI__BF25A54",
+    "description" : "",
+    "versionName" : "1.0.6",
+    "versionCode" : 10,
+    "transformPx" : false,
+    /* 5+App特有相关 */
+    "app-plus" : {
+        "privacy" : {
+            "prompt" : "template",
+            "template" : {
+                "title" : "服务协议和隐私政策",
+                "message" : "请你务必审慎阅读、充分理解“服务协议”和“隐私政策”各条款，包括但不限于：为了更好的向你提供服务，我们需要收集你的设备标识、操作日志等信息用于分析、优化应用性能。<br/>　　你可阅读<a href=\"https://myzj.xianmxkj.com/my/setting/xieyi\">《服务协议》</a>和<a href=\"https://myzj.xianmxkj.com/my/setting/mimi\">《隐私政策》</a>了解详细信息。如果你同意，请点击下面同意按钮开始接受我们的服务。",
+                "buttonAccept" : "同意",
+                "buttonRefuse" : "不同意"
+            }
+        },
+        "usingComponents" : true,
+        "nvueStyleCompiler" : "uni-app",
+        "compilerVersion" : 3,
+        "splashscreen" : {
+            "alwaysShowBeforeRender" : true,
+            "waiting" : true,
+            "autoclose" : true,
+            "delay" : 0
+        },
+        "safearea" : {
+            "bottom" : {
+                "offset" : "none"
+            }
+        },
+        /* 模块配置 */
+        "modules" : {
+            "Record" : {},
+            "VideoPlayer" : {},
+            "Share" : {},
+            "Maps" : {},
+            "Payment" : {},
+            "Camera" : {},
+            "Barcode" : {},
+            "OAuth" : {},
+            "Geolocation" : {}
+        },
+        /* 应用发布信息 */
+        "distribute" : {
+            /* android打包配置 */
+            "android" : {
+                "permissions" : [
+                    "<uses-permission android:name=\"android.permission.CHANGE_NETWORK_STATE\"/>",
+                    "<uses-permission android:name=\"android.permission.MOUNT_UNMOUNT_FILESYSTEMS\"/>",
+                    "<uses-permission android:name=\"android.permission.VIBRATE\"/>",
+                    "<uses-permission android:name=\"android.permission.READ_LOGS\"/>",
+                    "<uses-permission android:name=\"android.permission.ACCESS_WIFI_STATE\"/>",
+                    "<uses-feature android:name=\"android.hardware.camera.autofocus\"/>",
+                    "<uses-permission android:name=\"android.permission.ACCESS_NETWORK_STATE\"/>",
+                    "<uses-permission android:name=\"android.permission.CAMERA\"/>",
+                    "<uses-permission android:name=\"android.permission.GET_ACCOUNTS\"/>",
+                    "<uses-permission android:name=\"android.permission.READ_PHONE_STATE\"/>",
+                    "<uses-permission android:name=\"android.permission.CHANGE_WIFI_STATE\"/>",
+                    "<uses-permission android:name=\"android.permission.WAKE_LOCK\"/>",
+                    "<uses-permission android:name=\"android.permission.FLASHLIGHT\"/>",
+                    "<uses-feature android:name=\"android.hardware.camera\"/>",
+                    "<uses-permission android:name=\"android.permission.WRITE_SETTINGS\"/>"
+                ],
+                "targetSdkVersion" : 30,
+                "minSdkVersion" : 23
+            },
+            "permissionExternalStorage" : {
+                "request" : "none",
+                "prompt" : "应用保存运行状态等信息，需要获取读写手机存储（系统提示为访问设备上的照片、媒体内容和文件）权限，请允许。"
+            },
+            "permissionPhoneState" : {
+                "request" : "none",
+                "prompt" : "为保证您正常、安全地使用，需要获取设备识别码（部分手机提示为获取手机号码）使用权限，请允许。"
+            },
+            /* ios打包配置 */
+            "ios" : {
+                "privacyDescription" : {
+                    "NSPhotoLibraryUsageDescription" : "该应用需要读取你的相册，用于动态发布，活动创建，头像上传，如果不允许，你将无法使用此功能。",
+                    "NSPhotoLibraryAddUsageDescription" : "该应用需要读取你的APP写入照片？，如果不允许，你将无法保存图片到本地。",
+                    "NSCameraUsageDescription" : "该应用中需要使用你的相机，用于扫一扫和拍照功能，如果不允许，你将无法使用此功能。",
+                    "NSLocationAlwaysAndWhenInUseUsageDescription" : "该应用需要使用你的位置？如果不允许，你将无法获取到您所在位置附近动态和活动。",
+                    "NSAppleMusicUsageDescription" : "该应用需要您的同意,才能访问媒体资料库权限，如果不允许，你将无法从系统相册选择照片发布需求和修改头像",
+                    "NSLocalNetworkUsageDescription" : "该应用需要使用你的本地网络权限？如果不允许，你将无法获取在线内容。",
+                    "NSLocationAlwaysUsageDescription" : "该应用需要使用你的位置？如果不允许，你将无法获取到您所在位置附近动态和活动。",
+                    "NSLocationWhenInUseUsageDescription" : "该应用需要使用你的位置？如果不允许，你将无法获取到您所在位置附近动态和活动。",
+                    "NSMicrophoneUsageDescription" : "该应用需要使用你的麦克风？如果不允许，你将无法使用语音等功能。",
+                    "NSSpeechRecognitionUsageDescription" : "该应用需要使用你的语音系统？如果不允许，你将无法使用语音等功能。"
+                },
+                "dSYMs" : false
+            },
+            /* SDK配置 */
+            "sdkConfigs" : {
+                "oauth" : {
+                    "univerify" : {}
+                },
+                "payment" : {
+                    "paypal" : {
+                        "__platform__" : [ "ios", "android" ],
+                        "returnURL_ios" : "com.mxkj.mya://paypalpay",
+                        "returnURL_android" : "com.mxkj.mya://paypalpay"
+                    },
+                    "stripe" : {
+                        "__platform__" : [ "ios", "android" ],
+                        "returnURL_ios" : "com.mxkj.mya://stripe"
+                    }
+                },
+                "share" : {
+                    "weixin" : {
+                        "appid" : "wxc30b227ef0303ecf",
+                        "UniversalLinks" : "https://wap.mianyazuju.com/"
+                    }
+                },
+                "maps" : {
+                    "google" : {
+                        "APIKey_ios" : "AIzaSyDXVZG8xz9fpRQYq7QFyxiU7AD3Wsr7a9s",
+                        "APIKey_android" : "AIzaSyDXVZG8xz9fpRQYq7QFyxiU7AD3Wsr7a9s"
+                    }
+                },
+                "ad" : {},
+                "push" : {
+                    "unipush" : {}
+                },
+                "geolocation" : {
+                    "amap" : {
+                        "name" : "amapB6suWzr5h",
+                        "__platform__" : [ "ios", "android" ],
+                        "appkey_ios" : "e268bfebd7d87399d5958f1cd606cb25",
+                        "appkey_android" : "b0a124ff93ab3b3be7428bfacca143b9"
+                    }
+                }
+            },
+            "icons" : {
+                "android" : {
+                    "hdpi" : "unpackage/res/icons/72x72.png",
+                    "xhdpi" : "unpackage/res/icons/96x96.png",
+                    "xxhdpi" : "unpackage/res/icons/144x144.png",
+                    "xxxhdpi" : "unpackage/res/icons/192x192.png"
+                },
+                "ios" : {
+                    "appstore" : "unpackage/res/icons/1024x1024.png",
+                    "ipad" : {
+                        "app" : "unpackage/res/icons/76x76.png",
+                        "app@2x" : "unpackage/res/icons/152x152.png",
+                        "notification" : "unpackage/res/icons/20x20.png",
+                        "notification@2x" : "unpackage/res/icons/40x40.png",
+                        "proapp@2x" : "unpackage/res/icons/167x167.png",
+                        "settings" : "unpackage/res/icons/29x29.png",
+                        "settings@2x" : "unpackage/res/icons/58x58.png",
+                        "spotlight" : "unpackage/res/icons/40x40.png",
+                        "spotlight@2x" : "unpackage/res/icons/80x80.png"
+                    },
+                    "iphone" : {
+                        "app@2x" : "unpackage/res/icons/120x120.png",
+                        "app@3x" : "unpackage/res/icons/180x180.png",
+                        "notification@2x" : "unpackage/res/icons/40x40.png",
+                        "notification@3x" : "unpackage/res/icons/60x60.png",
+                        "settings@2x" : "unpackage/res/icons/58x58.png",
+                        "settings@3x" : "unpackage/res/icons/87x87.png",
+                        "spotlight@2x" : "unpackage/res/icons/80x80.png",
+                        "spotlight@3x" : "unpackage/res/icons/120x120.png"
+                    }
+                }
+            },
+            "splashscreen" : {
+                "androidStyle" : "default",
+                "android" : {
+                    "hdpi" : "D:/Users/Desktop/面芽/480x746.png",
+                    "xhdpi" : "D:/Users/Desktop/面芽/720x1242.png",
+                    "xxhdpi" : "D:/Users/Desktop/面芽/1080x1882.png"
+                },
+                "iosStyle" : "common",
+                "ios" : {
+                    "storyboard" : "D:/Users/Desktop/面芽/CustomStoryboard/CustomStoryboard.zip"
+                },
+                "useOriginalMsgbox" : true
+            }
+        },
+        "nativePlugins" : {
+            "TRTCCloudUniPlugin-TRTCCloudImpl" : {
+                "__plugin_info__" : {
+                    "name" : "【官方】腾讯云实时音视频SDK",
+                    "description" : "uni-app TRTC SDK 是腾讯云实时音视频通讯解决方案在 uni-app 上的 SDK，提供实时音视频服务",
+                    "platforms" : "Android,iOS",
+                    "url" : "https://ext.dcloud.net.cn/plugin?id=7774",
+                    "android_package_name" : "com.mxkj.mya",
+                    "ios_bundle_id" : "com.mxkj.mya",
+                    "isCloud" : true,
+                    "bought" : 1,
+                    "pid" : "7774",
+                    "parameters" : {}
+                }
+            }
+        }
+    },
+    /* 快应用特有相关 */
+    "quickapp" : {},
+    /* 小程序特有相关 */
+    "mp-weixin" : {
+        "appid" : "wxedd9deed3e3771e9",
+        "setting" : {
+            "urlCheck" : false,
+            "minified" : true
+        },
+        // "optimization" : {
+        //     "subPackages" : true
+        // },
+        "usingComponents" : true,
+        "permission" : {
+            "scope.userLocation" : {
+                "desc" : "获取用户位置"
+            }
+        },
+        "requiredPrivateInfos" : [
+            "chooseAddress",
+            "getLocation",
+            "chooseLocation",
+            "startLocationUpdate",
+            "onLocationChange"
+        ]
+    },
+    "mp-alipay" : {
+        "usingComponents" : true
+    },
+    "mp-baidu" : {
+        "usingComponents" : true
+    },
+    "mp-toutiao" : {
+        "usingComponents" : true,
+        "appid" : "tt127764ca8d46e23a01"
+    },
+    "uniStatistics" : {
+        "enable" : false
+    },
+    "vueVersion" : "2",
+    "h5" : {
+        "router" : {
+            "mode" : "history"
+        },
+        "devServer" : {
+            "https" : false,
+            "port" : "",
+            "disableHostCheck" : true,
+            "proxy" : {
+                // 可代理多个
+                "/TencentGet" : {
+                    "target" : "https://apis.map.qq.com/ws/geocoder/v1/", // 腾讯地图逆地址解析
+                    "changeOrigin" : true,
+                    "secure" : false,
+                    "pathRewrite" : {
+                        "^/TencentGet" : ""
+                    }
+                }
+            }
+        },
+        "sdkConfigs" : {
+            "maps" : {
+                "google" : {
+                    "key" : "AIzaSyDXVZG8xz9fpRQYq7QFyxiU7AD3Wsr7a9s"
+                }
+            }
+        }
+    },
+    "fallbackLocale" : "zh-Hans"
+}

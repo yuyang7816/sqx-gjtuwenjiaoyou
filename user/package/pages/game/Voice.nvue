@@ -1,0 +1,1418 @@
+<template>
+	<view class="contontVideo" v-if="isUser" :style="{height:screenHeight+'px'}">
+		<!-- 音频背景 -->
+		<view class="contontVideo-Image" v-if="isVideo==0" :style="{height:screenHeight}">
+			<image src="../static/jiaoyou/yuyinbg.png" class="contontVideo-Image" :style="{height:screenHeight}">
+			</image>
+		</view>
+		<view class="contontVideo" v-if="myBig" :style="{height:screenHeight+'px'}">
+			<!-- 视频背景-->
+			<view v-if="myuserId && ishowMy" :style="{height:screenHeight+'px'}" class="bigImage"
+				style="position: absolute;top: 0;left: 0;width: 750rpx;">
+				<trtc-local-view :viewId="myuserId" :userId="myuserId" :style="dynamicStyle"></trtc-local-view>
+			</view>
+
+			<!-- 远端用户视频 -->
+			<view class="contontVideo-videomin" @tap="qiehuan">
+				<trtc-remote-view style="pointer-events: none;" :userId="remoteUserId" :viewId="remoteUserId"
+					v-if="remoteUserId && myBig" :style="dynamicStyles"></trtc-remote-view>
+
+			</view>
+
+		</view>
+
+		<view class="contontVideo" v-if="!myBig" :style="{height:screenHeight+'px'}">
+			<!-- 远端用户视频 -->
+			<view v-if="remoteUserId" style="position: absolute;top: 0;left: 0;width: 750rpx;"
+				:style="{height:screenHeight+'px'}" class="bigImage">
+				<trtc-remote-view style="pointer-events: none;width: 750rpx;" :style="{height:screenHeight+'px'}"
+					:userId="remoteUserId" :viewId="remoteUserId"></trtc-remote-view>
+			</view>
+
+			<!-- 视频背景-->
+			<view v-if="ishowMy" class="contontVideo-videomin" @tap="gobackVideo">
+				<trtc-local-view v-if="!myBig" :viewId="myuserId" :userId="myuserId"
+					:style="dynamicStyles"></trtc-local-view>
+			</view>
+
+		</view>
+
+		<view class="contontVideo-Content">
+			<view class="contontVideo-userbox">
+				<image :src="userInfo.avatar?userInfo.avatar:'../../../static/logo.png'" mode="aspectFill" class="contontVideo-avatar">
+				</image>
+				<view class="margin-top-xs">
+					<text class="contontVideo-tit" v-if="userInfo">{{userInfo.userName}} </text>
+				</view>
+				<view v-if="isVoice">
+					<smh-timer ref="timer" @timing="timing" :auto="isVoice"></smh-timer>
+				</view>
+				<view class="margin-top-xs">
+					<text class="contontVideo-mintit" v-if="isUser==2&&messageType==5&&videoStatus==1">{{app.$t('pal.playqyy')}}...</text>
+					<text class="contontVideo-mintit" v-if="isUser==2&&messageType==6&&videoStatus==1">{{app.$t('pal.playqsp')}}...</text>
+					<text class="contontVideo-mintit" v-if="isUser==1&&videoStatus==1">{{app.$t('pal.ddjt')}}...</text>
+				</view>
+
+			</view>
+
+		</view>
+
+
+		<view class="usecontontVideo-bottom">
+
+			<!-- 礼物赠送 -->
+			<view class="usecontontVideo-gift" v-if="giftInfo.giftId">
+				<text class="gift-box">
+					{{giftInfo.userId == focusedUserId?app.$t('pal.zsdf'):app.$t('pal.dfzs')}}{{giftInfo.giftName}}
+				</text>
+				<image :src="giftInfo.giftImg" class="gift-Img" mode="widthFix"></image>
+			</view>
+			<!-- 接听需要金币数量提示 -->
+			<view class="usecontontVideo-tip" v-if="ChatPrice&&videoStatus==1&&isUser==1">
+				<text class="usecontontVideo-tipcolor">{{app.$t('pal.jtxh')}}{{ChatPrice}}{{app.$t('index.bi')}}/{{app.$t('index.fz')}}</text>
+			</view>
+			<!-- 接听已消耗金币数量提示 -->
+			<view class="usecontontVideo-tip" v-if="videoStatus==2&&totalPrice!=0&&isUser==1">
+				<text class="usecontontVideo-tipcolor"> {{app.$t('pal.yxh')}}{{totalPrice}}{{app.$t('index.bi')}}</text>
+			</view>
+			<!-- isUser 1 打电话  2 接听 打电话模块 -->
+			<view class="usecontontVideo-btn" v-if="isUser==1&&videoStatus==2">
+				<!-- 礼物 -->
+				<view style="text-align: center;">
+					<view class="usecontontVideo-btnIcon" @click="opengift">
+						<image src="../static/jiaoyou/slw.png" class="btnicon-Images"
+							style="width: 65rpx;height: 65rpx;"></image>
+					</view>
+					<!-- <text style="color: #FFFFFF;text-align: center;font-size: 28rpx;margin-top:10rpx;">礼物</text> -->
+				</view>
+				<!-- 麦克风 -->
+				<view v-if="messageType==6" style="text-align: center;">
+					<view class="usecontontVideo-btnIcon" @click="changeMicrophone">
+						<image src="../static/jiaoyou/openyy.png" class="btnicon-Image" v-if="!isMicrophone"></image>
+						<image src="../static/jiaoyou/closeyy.png" class="btnicon-Image" v-else></image>
+					</view>
+					<!-- <text style="color: #FFFFFF;text-align: center;font-size: 28rpx;margin-top:10rpx;">麦克风</text> -->
+				</view>
+				<!-- 摄像头翻转 -->
+				<view @click="changeFlip" v-if="messageType==5" style="text-align: center;">
+					<view class="usecontontVideo-btnIconS">
+						<image src="../static/jiaoyou/fanzhuan.png" class="btnicon-Images"></image>
+					</view>
+					<!-- <text style="color: #FFFFFF;text-align: center;font-size: 28rpx;margin-top:10rpx;">翻转</text> -->
+				</view>
+				<!-- 扬声器 -->
+				<view v-if="messageType==6" style="text-align: center;">
+					<view class="usecontontVideo-btnIcon" @click="changeLoudspeaker">
+						<image src="../static/jiaoyou/opensy.png" class="btnicon-Image" v-if="isLoudspeaker"></image>
+						<image src="../static/jiaoyou/closesy.png" class="btnicon-Image" v-else></image>
+					</view>
+					<!-- <text style="color: #FFFFFF;text-align: center;font-size: 28rpx;margin-top:10rpx;">扬声器</text> -->
+				</view>
+				<!-- 摄像头关闭打开切换 -->
+				<view v-if="messageType==5" style="text-align: center;">
+					<view class="usecontontVideo-btnIcon"
+						:style="!isCamera?'background: rgba(0, 0, 0, 0.6);':'background:#FFFFFF'" @click="changeCamera"
+						v-if="messageType==5">
+						<image src="../static/jiaoyou/openSxt.png" class="btnicon-Images" v-if="isCamera"></image>
+						<image src="../static/jiaoyou/closeSxt.png" class="btnicon-Images" v-else></image>
+					</view>
+					<!-- <text style="color: #FFFFFF;text-align: center;font-size: 28rpx;margin-top:10rpx;">摄像头</text> -->
+				</view>
+			</view>
+
+			<view class="usecontontVideo-btn flex aligin-center "
+				:class="messageType==5?'justify-between':'justify-center'" v-if="isUser==1&&videoStatus==2">
+				<!-- 麦克风 -->
+				<view v-if="messageType==5" style="text-align: center;">
+					<view class="usecontontVideo-btnIcon" @click="changeMicrophone" v-if="messageType==5">
+						<image src="../static/jiaoyou/openyy.png" class="btnicon-Image" v-if="!isMicrophone"></image>
+						<image src="../static/jiaoyou/closeyy.png" class="btnicon-Image" v-else></image>
+					</view>
+					<!-- <text style="color: #FFFFFF;text-align: center;font-size: 28rpx;margin-top:10rpx;">麦克风</text> -->
+				</view>
+				<!-- 挂断 -->
+				<view style="text-align: center;">
+					<image class="usecontontVideo-btnImage" src="../static/jiaoyou/redbtn.png" @click="closeRoom">
+					</image>
+					<!-- <text style="color: #FFFFFF;text-align: center;font-size: 28rpx;margin-top:10rpx;">挂断</text> -->
+				</view>
+				<!-- 扬声器 -->
+				<view v-if="messageType==5" style="text-align: center;">
+					<view class="usecontontVideo-btnIcon" @click="changeLoudspeaker" v-if="messageType==5">
+						<image src="../static/jiaoyou/opensy.png" class="btnicon-Image" v-if="isLoudspeaker"></image>
+						<image src="../static/jiaoyou/closesy.png" class="btnicon-Image" v-else></image>
+					</view>
+					<!-- <text style="color: #FFFFFF;text-align: center;font-size: 28rpx;margin-top:10rpx;">扬声器</text> -->
+				</view>
+
+			</view>
+
+
+			<view class="usecontontVideo-btn" v-if="isUser==1&&videoStatus!=2">
+				<!-- 麦克风 -->
+				<view v-if="messageType==6" style="text-align: center;">
+					<view class="usecontontVideo-btnIcon" @click="changeMicrophone">
+						<image src="../static/jiaoyou/openyy.png" class="btnicon-Image" v-if="!isMicrophone"></image>
+						<image src="../static/jiaoyou/closeyy.png" class="btnicon-Image" v-else></image>
+					</view>
+					<!-- <text style="color: #FFFFFF;text-align: center;font-size: 28rpx;margin-top:10rpx;">麦克风</text> -->
+				</view>
+				<!-- 摄像头翻转 -->
+				<view v-if="messageType==5" @click="changeFlip" style="text-align: center;">
+					<view class="usecontontVideo-btnIconS">
+						<image src="../static/jiaoyou/fanzhuan.png" class="btnicon-Images"></image>
+					</view>
+					<!-- <text style="color: #FFFFFF;text-align: center;font-size: 28rpx;margin-top:10rpx;">翻转</text> -->
+				</view>
+				<!-- 挂断 -->
+				<view class="" style="text-align: center;">
+					<image class="usecontontVideo-btnImage" src="../static/jiaoyou/redbtn.png" @click="closeRoom">
+					</image>
+					<!-- <text style="color: #FFFFFF;text-align: center;font-size: 28rpx;margin-top:10rpx;">挂断</text> -->
+				</view>
+				<!-- 扬声器 -->
+				<view v-if="messageType==6" style="text-align: center;">
+					<view class="usecontontVideo-btnIcon" @click="changeLoudspeaker">
+						<image src="../static/jiaoyou/opensy.png" class="btnicon-Image" v-if="isLoudspeaker"></image>
+						<image src="../static/jiaoyou/closesy.png" class="btnicon-Image" v-else></image>
+					</view>
+					<!-- <text style="color: #FFFFFF;text-align: center;font-size: 28rpx;margin-top:10rpx;">扬声器</text> -->
+				</view>
+				<!-- 摄像头关闭打开切换 -->
+				<view v-if="messageType==5" style="text-align: center;">
+					<view class="usecontontVideo-btnIcon"
+						:style="!isCamera?'background: rgba(0, 0, 0, 0.6);':'background:#FFFFFF'" @click="changeCamera">
+						<image src="../static/jiaoyou/openSxt.png" class="btnicon-Images" v-if="isCamera"></image>
+						<image src="../static/jiaoyou/closeSxt.png" class="btnicon-Images" v-else></image>
+					</view>
+					<!-- <text style="color: #FFFFFF;text-align: center;font-size: 28rpx;margin-top:10rpx;">摄像头</text> -->
+				</view>
+			</view>
+
+			<!-- isUser 1 打电话  2 接听 接听电话模块 -->
+			<view class="usecontontVideo-btn" v-if="isUser==2">
+				<!-- 礼物 -->
+				<view v-if="messageType==6" style="text-align: center;">
+					<view class="usecontontVideo-btnIcon" @click="opengift">
+						<image src="../static/jiaoyou/slw.png" class="btnicon-Images"
+							style="width: 65rpx;height: 65rpx;"></image>
+					</view>
+					<!-- <text style="color: #FFFFFF;text-align: center;font-size: 28rpx;margin-top:10rpx;">礼物</text> -->
+				</view>
+				<!-- 麦克风 -->
+				<view style="text-align: center;">
+					<view class="usecontontVideo-btnIcon" @click="changeMicrophone">
+						<image src="../static/jiaoyou/openyy.png" class="btnicon-Image" v-if="!isMicrophone"></image>
+						<image src="../static/jiaoyou/closeyy.png" class="btnicon-Image" v-else></image>
+					</view>
+					<!-- <text style="color: #FFFFFF;text-align: center;font-size: 28rpx;margin-top:10rpx;">麦克风</text> -->
+				</view>
+				<!-- 摄像头翻转 -->
+				<view @click="changeFlip" v-if="messageType==5" style="text-align: center;">
+					<view class="usecontontVideo-btnIconS">
+						<image src="../static/jiaoyou/fanzhuan.png" class="btnicon-Images"></image>
+					</view>
+					<!-- <text style="color: #FFFFFF;text-align: center;font-size: 28rpx;margin-top:10rpx;">翻转</text> -->
+				</view>
+				<!-- 扬声器 -->
+				<view v-if="messageType==6" style="text-align: center;">
+					<view class="usecontontVideo-btnIcon" @click="changeLoudspeaker">
+						<image src="../static/jiaoyou/opensy.png" class="btnicon-Image" v-if="isLoudspeaker"></image>
+						<image src="../static/jiaoyou/closesy.png" class="btnicon-Image" v-else></image>
+					</view>
+					<!-- <text style="color: #FFFFFF;text-align: center;font-size: 28rpx;margin-top:10rpx;">扬声器</text> -->
+				</view>
+				<!-- 摄像头关闭打开切换 -->
+				<view v-if="messageType==5" style="text-align: center;">
+					<view class="usecontontVideo-btnIcon"
+						:style="!isCamera?'background: rgba(0, 0, 0, 0.6);':'background:#FFFFFF'" @click="changeCamera">
+						<image src="../static/jiaoyou/openSxt.png" class="btnicon-Images" v-if="isCamera"></image>
+						<image src="../static/jiaoyou/closeSxt.png" class="btnicon-Images" v-else></image>
+					</view>
+					<!-- <text style="color: #FFFFFF;text-align: center;font-size: 28rpx;margin-top:10rpx;">摄像头</text> -->
+				</view>
+			</view>
+
+
+			<view class="usecontontVideo-btn" v-if="isUser==2" :class="!isAnswer&&messageType==6?'justify-center':''">
+				<!-- 礼物 -->
+				<view v-if="messageType==5&&!isAnswer" style="text-align: center;">
+					<view class="usecontontVideo-btnIcon" @click="opengift">
+						<image src="../static/jiaoyou/slw.png" class="btnicon-Images"
+							style="width: 65rpx;height: 65rpx;"></image>
+					</view>
+					<!-- <text style="color: #FFFFFF;text-align: center;font-size: 28rpx;margin-top:10rpx;">礼物</text> -->
+				</view>
+				<!-- 挂断 -->
+				<view style="text-align: center;">
+					<image class="usecontontVideo-btnImage" src="../static/jiaoyou/redbtn.png" @click="closeRoom">
+					</image>
+					<!-- <text style="color: #FFFFFF;text-align: center;font-size: 28rpx;margin-top:10rpx;">挂断</text> -->
+				</view>
+				<!-- 接听 -->
+				<view v-if="isAnswer" style="text-align: center;">
+					<image class="usecontontVideo-btnImage" src="../static/jiaoyou/lvbtn.png" @click="Answer"></image>
+					<!-- <text style="color: #FFFFFF;text-align: center;font-size: 28rpx;margin-top:10rpx;">接听</text> -->
+				</view>
+
+				<!-- 扬声器 -->
+				<view v-if="messageType==5" style="text-align: center;">
+					<view class="usecontontVideo-btnIcon" @click="changeLoudspeaker">
+						<image src="../static/jiaoyou/opensy.png" class="btnicon-Image" v-if="isLoudspeaker"></image>
+						<image src="../static/jiaoyou/closesy.png" class="btnicon-Image" v-else></image>
+					</view>
+					<!-- <text style="color: #FFFFFF;text-align: center;font-size: 28rpx;margin-top:10rpx;">扬声器</text> -->
+				</view>
+
+			</view>
+
+		</view>
+
+
+		<!-- 礼物弹框 -->
+		<giftPopup v-if="giftShow" :giftShow="giftShow" :money="money" :giftList="giftList"
+			:categoryHeight="categoryHeight" :TabCurr="TabCurr" @click="clickItem" @maskClick="maskClick"></giftPopup>
+
+		<u-popup :show="isShowTipsImgs" zIndex="99999999" mode="top">
+			<view class="tips">
+				<text class="tipstxt">{{app.$t('qx.mkf')}}</text>
+			</view>
+		</u-popup>
+		<u-popup :show="isShowTipsImg" zIndex="99999999" mode="top">
+			<view class="tips">
+				<text class="tipstxt">{{app.$t('qx.sxt')}}</text>
+			</view>
+		</u-popup>
+
+	</view>
+</template>
+
+<script>
+	const RECONNECT_INTERVAL = 3000; // 延迟3秒后进行重连
+	const HEARTBEAT_INTERVAL = 2000; // 每20秒发送一次心跳消息
+	import configdata from '@/common/config.js'
+	import httpsRequest from '@/common/httpRequest.js'
+	import giftPopup from '@/components/giftlistNvue.nvue'
+
+	import {
+		onMounted,
+		onBeforeUnmount
+	} from 'vue';
+
+	import TrtcRemoteView from '@/TrtcCloud/view/TrtcRemoteView';
+	import TrtcCloud from "@/TrtcCloud/lib/index";
+	import TrtcLocalView from '@/TrtcCloud/view/TrtcLocalView';
+	import {
+		TRTCAppScene,
+		TRTCRoleType,
+		TRTCAudioQuality,
+		TRTCVideoStreamType,
+		TRTCBeautyStyle,
+		TRTCAudioRoute
+	} from '@/TrtcCloud/lib/TrtcDefines';
+	import '@/uni_modules/uni-usercapturescreen'
+	export default {
+		components: {
+			TrtcLocalView,
+			TrtcRemoteView,
+			giftPopup
+		},
+		data() {
+			return {
+				app: getApp().globalData,
+				isShowTipsImg: false,
+				isShowTipsImgs: false,
+				isUser: '', //接收人 2  发起人 1
+				remoteUserId: '', //远端用户的userID
+				userId: '',
+				focusedUserId: '',
+				myuserId: '',
+
+				userInfo: {},
+				timeData: {},
+				isVoice: false,
+				ChatPrice: 0, //通话需要多少金币
+				chatContentId: '', ////房间ID
+				trtcCloud: null,
+				messageType: '', //5视频通话 6语音通话
+				isVideo: 0, //1  本地用户摄像头  2 请求用户的摄像头
+				isMicrophone: false, //是否开启麦克风
+				isLoudspeaker: true, //是否开启扬声器
+				isFrontCamera: true, //前置、后置摄像头，true：前置摄像头；false：后置摄像头，默认为 true
+				isCamera: true, //是否开启摄像头
+
+				videoStatus: -1,
+				timer: null,
+
+				isAnswer: true, //是否接听电话  true 未接通  false 通话中
+
+				countMins: 1, //计时分钟（拨打了几分钟了）
+				countMin: 1, //计时分钟（拨打了几分钟了）
+				currentSeconds: 0, //计时描述
+				totalPrice: 0, //总价格
+				timeData: 0, //通话总秒数
+
+				giftShow: false,
+				giftList: [],
+				TabCurr: 0,
+				categoryHeight: '480rpx',
+				money: 0, //礼物余额
+				isOpen: false, //scoket是否正在链接
+				socketTimer: null, //心跳定时器
+				shipinFlag: 1,
+				giftInfo: {
+					giftId: '',
+					giftImg: '',
+					giftName: ''
+				}, //礼物信息
+				chatConversationId: '',
+				screenHeight: '', //屏幕高度
+				dynamicStyle: {
+					position: 'absolute',
+					top: '0',
+					left: '0',
+					right: '0',
+					// width: '750rpx',
+					// height: '850rpx',
+					zIndex: '66',
+				},
+
+				dynamicStyles: {
+					height: '400rpx',
+					width: '200rpx',
+					borderRadius: '24rpx',
+					// position: 'absolute',
+					// top: '100rpx',
+					// right: '20rpx',
+					// zIndex: '99',
+				},
+
+				isRecording: false,
+				AUDIO: uni.createInnerAudioContext(),
+				myBig: true,
+				ishowMy: true
+			}
+		},
+		onLoad(e) {
+
+			// 获取系统信息
+			const systemInfo = uni.getSystemInfoSync();
+			// 获取屏幕高度
+			let screenHeight = systemInfo.screenHeight + 'px';
+			this.dynamicStyle.height = screenHeight
+			this.screenHeight = uni.getSystemInfoSync().screenHeight
+			// console.log('屏幕高度：' + screenHeight + 'px');
+
+			this.trtcCloud = TrtcCloud.createInstance();
+			this.userId = uni.getStorageSync('userId').toString()
+			this.myuserId = this.userId
+			
+			if (e.ChatPrice) { //通话需要多少金币
+				this.ChatPrice = e.ChatPrice
+			}
+			if (e.chatContentId) { //房间ID
+				this.chatContentId = e.chatContentId
+			}
+			if (e.messageType) { // //5视频通话 6语音通话
+				this.messageType = e.messageType
+			}
+			console.log(this.messageType, 'this.messageTypethis.messageType')
+			if (e.chatConversationId) {
+				this.chatConversationId = e.chatConversationId
+			}
+			if (e.byUserId) { //接收人userId
+				this.focusedUserId = e.byUserId
+			}
+
+			if (e.isUser) { //接收人 2  发起人 1
+				console.log(e.isUser, '//接收人 2  发起人 1')
+				this.isUser = e.isUser
+			}
+			this.getByUserInfo() //获取用户信息
+			if (this.userId && this.chatContentId) {
+				console.log(this.userId,this.chatContentId)
+				this.connect()
+			}
+			this.getUserSig() //获取票据
+			this.getstartLocalAudio() // 发布音视频
+			this.getVideoStatus() //定时器获取当前拨打状态
+
+			this.getgift() //获取礼物列表
+
+
+			// 进房事件监听
+			this.trtcCloud.on("onEnterRoom", (result) => {
+				if (result > 0) {
+					console.log(`进房成功，耗时: ${result}ms`);
+				} else {
+					console.log(`退房失败, error code = ${result}`);
+				}
+			});
+
+			// 监听退房事件  //离开房间原因，0：主动调用 exitRoom 退房；1：被服务器踢出当前房间；2：当前房间整个被解散
+			this.trtcCloud.on("onExitRoom", (reason) => {
+				// console.log(reason,'***********')
+				if (reason == 0) {
+					console.log(`退房成功`, reason);
+					this.trtcCloud = TrtcCloud.destroyInstance();
+					this.isBack() //关闭退出房间
+				} else {
+					console.log(`退房失败`, reason);
+				}
+			});
+			// 监听摄像头是否启用
+			this.trtcCloud.on("onFirstVideoFrame", (resultl) => { //userId === null 代表本地，userId !== null 代表远程
+				console.log(resultl, '***********')
+				if (!resultl.userId) {
+					console.log(resultl, '开启自己本地视频的预览画面')
+
+				} else {
+					console.log(`远端本地视频的预览画面,` + JSON.stringify(resultl));
+
+				}
+			});
+			//监听远端用户进房通知
+			this.trtcCloud.on("onRemoteUserEnterRoom", (userId) => {
+				console.log(`远端进房: userId = ${userId}`);
+				this.remoteUserId = userId
+			});
+
+			this.trtcCloud.on("onUserVideoAvailable", (res) => {
+				console.log(`远端进房` + res);
+				const {
+					userId,
+					available
+				} = res;
+				if (userId && available) {
+					this.remoteUserId = userId
+				}
+			});
+
+		},
+		onShow() {
+			if (uni.getStorageSync('token')) {
+				this.getMoney() //获取礼物余额
+			}
+
+		},
+		watch: {
+			videoStatus() {
+				if (this.videoStatus == 4) { //如果等于4，那么就是挂断电话
+					// console.log(this.videoStatus, '走这里了')
+					this.bindExitRoom()
+					this.AUDIO.stop();
+				} else if (this.videoStatus == 2) { //等于2是通话中，那么就需要拉取远端用户视频
+					// console.log(this.videoStatus, '走这里了')
+					this.AUDIO.stop();
+					if (this.isUser == 1) {
+						this.deduction()
+					}
+					this.isVoice = true //倒计时开始走
+					if (this.shipinFlag == 1) {
+						this.shipinFlag = 2;
+						if (this.messageType == 5) { //视频通话
+							// 拉取远端音视频
+							this.trtcCloud.startRemoteView(this.remoteUserId, TRTCVideoStreamType.TRTCVideoStreamTypeSmall,
+								this.remoteUserId)
+						}
+						// 开启音频
+						this.trtcCloud.enableAudioVolumeEvaluation(300);
+						this.trtcCloud.startLocalAudio(TRTCAudioQuality
+							.TRTCAudioQualityDefault
+						); ////TRTCAudioQualitySpeech，流畅  TRTCAudioQualityDefault，默认 TRTCAudioQualityMusic，高音质
+						this.isMicrophone = true //开启麦克风
+					}
+
+				}
+			},
+		},
+		onHide() {
+			// uni.closeSocket()
+		},
+		onUnload() {
+			this.closeRoom()
+			this.AUDIO.stop();
+			clearInterval(this.timer)
+			this.timer = null
+			clearInterval(this.socketTimer)
+			this.socketTimer = null
+			//关闭scoket连接
+			uni.closeSocket()
+			this.isOpen = false
+		},
+		methods: {
+			getManifestAudio() {
+				const sysInfo = uni.getSystemInfoSync()
+				if (sysInfo.osName == 'ios') { //ios
+			
+				} else { //安卓
+					var Manifest = plus.android.importClass("android.Manifest");
+					var MainActivity = plus.android.runtimeMainActivity();
+					let flag = MainActivity.checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+					console.log(flag); // 查看是否拥有麦克风权限 -1/0
+					if (flag == -1) { //没有授权
+						plus.android.requestPermissions(['android.permission.RECORD_AUDIO'], (success) => {
+							
+						}, (err) => {})
+					} else {
+						// 重新推一下本地视频
+						
+					}
+					// console.log(this.isFrontCamera, '走推视频了' + this.myuserId)
+					// this.trtcCloud.startLocalPreview(this.isFrontCamera, this.myuserId);
+				}
+			},
+			//获取权限
+			getManifestVideoAndAudio() {
+				const sysInfo = uni.getSystemInfoSync()
+				if (sysInfo.osName == 'ios') { //ios
+
+				} else { //安卓
+					var Manifest = plus.android.importClass("android.Manifest");
+					var MainActivity = plus.android.runtimeMainActivity();
+					let flag = MainActivity.checkSelfPermission(Manifest.permission.CAMERA)
+					console.log(flag); // 查看是否拥有摄像头权限 -1/0
+					if (flag == -1) { //没有授权
+						plus.android.requestPermissions(['android.permission.CAMERA'], (success) => {
+							this.trtcCloud.startLocalPreview(this.isFrontCamera, this.myuserId);
+						}, (err) => {})
+					} else { // 重新推一下本地视频
+						// 重新推一下本地视频
+						this.trtcCloud.startLocalPreview(this.isFrontCamera, this.myuserId);
+					}
+					let flag2 = MainActivity.checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+					console.log(flag2); // 查看是否拥有麦克风权限 -1/0
+					if (flag2 == -1) { //没有授权
+						plus.android.requestPermissions(['android.permission.RECORD_AUDIO'], (success) => {
+							this.trtcCloud.startLocalPreview(this.isFrontCamera, this.myuserId);
+						}, (err) => {})
+					} else {
+						// 重新推一下本地视频
+						this.trtcCloud.startLocalPreview(this.isFrontCamera, this.myuserId);
+					}
+					console.log(this.isFrontCamera, '走推视频了' + this.myuserId)
+					// this.trtcCloud.startLocalPreview(this.isFrontCamera, this.myuserId);
+				}
+			},
+			gobackVideo() {
+				this.ishowMy = false
+				this.trtcCloud.stopRemoteView(this.remoteUserId, TRTCVideoStreamType.TRTCVideoStreamTypeBig);
+				this.myBig = true
+				// 拉取远端音视频
+				this.trtcCloud.startRemoteView(this.remoteUserId, TRTCVideoStreamType.TRTCVideoStreamTypeSmall,
+					this.remoteUserId)
+				this.$nextTick(() => {
+					this.ishowMy = true
+					// 开启本地视频的预览画面
+					this.trtcCloud.startLocalPreview(this.isFrontCamera, this.myuserId);
+				})
+
+			},
+			// 切换视频窗口
+			qiehuan() {
+				this.ishowMy = false
+				console.log('切换窗口')
+				this.trtcCloud.stopRemoteView(this.remoteUserId, TRTCVideoStreamType.TRTCVideoStreamTypeBig);
+				this.myBig = false
+
+				// 拉取远端音视频
+				this.trtcCloud.startRemoteView(this.remoteUserId, TRTCVideoStreamType.TRTCVideoStreamTypeSmall,
+					this.remoteUserId)
+				this.$nextTick(() => {
+					this.ishowMy = true
+					// 开启本地视频的预览画面
+					this.trtcCloud.startLocalPreview(this.isFrontCamera, this.myuserId);
+				})
+			},
+			// 发送心跳包
+			startHeartbeat() {
+				// HeartBeat 这里是和后端约定好的值，我们发送给后端，后端再把这个值返给我们
+				// 目的就是让后端知道我们一直在
+				const heartbeatMsg = 'HeartBeat';
+				const sendHeartbeat = () => {
+					if (this.isOpen) {
+						// console.log('发送HeartBeat')
+						uni.sendSocketMessage({
+							data: heartbeatMsg,
+						}).catch(error => {
+							console.log('发送心跳消息失败:', error);
+							//发送消息失败则进行重新链接
+							this.connect()
+						});
+					}
+				};
+				this.socketTimer = setInterval(sendHeartbeat, HEARTBEAT_INTERVAL);
+			},
+			// 开始重连
+			reconnect() {
+				if (!this.isOpen) {
+					clearTimeout(this.socketTimer);
+					this.socketTimer = setTimeout(() => {
+						console.log('开始重连...');
+						this.connect();
+					}, RECONNECT_INTERVAL);
+				}
+			},
+
+			//连接scoket
+			connect() {
+				let that = this
+				uni.connectSocket({
+					url: configdata.WSHOST1 + uni.getStorageSync('userId'),
+					data() {
+						return {
+							msg: 'Hello'
+						}
+					},
+					header: {
+						'content-type': 'application/json'
+					},
+					method: 'GET',
+					success(res) {
+						console.log('开始链接1')
+						// 这里是接口调用成功的回调，不是连接成功的回调，请注意
+					},
+					fail(err) {
+						console.log('开始链接2')
+						// 这里是接口调用失败的回调，不是连接失败的回调，请注意
+					}
+				})
+				//连接打开
+				uni.onSocketOpen((res) => {
+					console.log('链接打开1111111' + res)
+					that.isOpen = true;
+					that.startHeartbeat()
+				})
+				//连接异常
+				uni.onSocketError((err) => {
+					//如果连接异常那么把状态设置为false
+					console.log('链接异常1111111' + err)
+					that.isOpen = false;
+					//并尝试进行重连
+					that.reconnect();
+				})
+				//连接关闭
+				uni.onSocketClose((res) => {
+					console.log('链接关闭1111111' + res)
+					that.isOpen = false;
+					//链接关闭的时候也尝试进行重连
+					// that.reconnect();
+				})
+				//接收消息
+				uni.onSocketMessage((res) => {
+					if (res.data == 'HeartBeat') { //如果是心跳回推则不进行处理
+					console.log(res.data)
+						return
+					}
+					let getRes = JSON.parse(res.data)
+					console.log(getRes, '1111111')
+					if(getRes && getRes.messageType == 99){ //如果对方挂断了，这边也进行退房操作
+						this.bindExitRoom()
+						return
+					}
+					if (getRes && getRes.messageType == 7) { //礼物消息
+						let giftInfo = getRes.content
+						giftInfo.userId = getRes.userId
+						that.giftInfo = giftInfo
+					}
+				})
+			},
+			maskClick(e) {
+				console.log(e, '============8989')
+				this.giftShow = false
+			},
+			clickItem(option) {
+				let token = uni.getStorageSync('token')
+				if (token) {
+					if (option.index == 1) {
+						uni.navigateTo({
+							url: '/my/wallet/chongzhi'
+						})
+						this.giftShow = false
+					} else if (option.index == 2) {
+						// 选中礼物
+						this.TabCurr = option.item.giftId
+					} else if (option.index == 3) {
+						//赠送礼物
+						let giftId = option.item.giftId
+						let giftImg = option.item.giftImg
+						let giftName = option.item.giftName
+						console.log(option.item.giftImg)
+						this.giveGift(giftId, giftImg, giftName)
+					}
+
+				} else {
+					uni.navigateTo({
+						url: '/pages/public/login'
+					})
+				}
+
+			},
+			/**
+			 * @param {Object} giftId 礼物id
+			 * @param {Object} giftImg 礼物图片
+			 * @param {Object} giftName 礼物名称
+			 */
+			giveGift(giftId, giftImg, giftName) {
+				let that = this
+				let data = {
+					giftId: giftId,
+					userId: that.focusedUserId,
+				}
+				console.log(giftId, giftImg, giftName,'走了')
+				httpsRequest.postJson('/app/gift/sendGift', data).then(res => {
+					if (res.code == 0) {
+						
+						let content = {
+							giftId: giftId,
+							giftImg: giftImg,
+							giftName: giftName
+						}
+						let messageData = {
+							userId: that.focusedUserId,
+							content: content,
+							messageType: 7,
+							chatConversationId: that.chatConversationId
+						}
+						let sendMessage = JSON.stringify(messageData);
+						console.log(sendMessage,'走了')
+						uni.sendSocketMessage({
+							data: sendMessage,
+							success(res) {
+								uni.showToast({
+									title: that.app.$t('pal.zsok')+'!',//赠送成功
+									icon: 'none'
+								})
+								that.getMoney()
+								uni.hideLoading();
+								that.giftShow = false
+								// that.$refs.popup.close('bottom')
+							},
+							fail(err) {
+								console.log(err);
+							}
+						})
+
+					} else {
+						uni.hideLoading();
+						uni.showToast({
+							title:res.msg,
+							icon:'none'
+						})
+					}
+				});
+
+			},
+			// 打开礼物弹框
+			opengift() {
+				if (this.videoStatus == 2) {
+					this.getMoney()
+					this.giftShow = true
+					// 通过组件定义的ref调用uni-popup方法 ,如果传入参数 ，type 属性将失效 ，仅支持 ['top','left','bottom','right','center']
+					// this.$refs.popup.open('bottom')
+					console.log('打开礼物弹框')
+				} else {
+					uni.showToast({
+						title: '通话中可以进行礼物赠送',
+						icon: 'none',
+						duration: 3000
+					})
+				}
+
+			},
+			// 获取礼物列表
+			getgift() {
+				httpsRequest.getT("/app/gift/selectGiftList", {
+					status: 1
+				}).then(res => {
+					if (res.code == 0) {
+						if (res.data.length > 0) {
+							var datanew = this.chunk(res.data, 8)
+							this.giftList = datanew;
+							console.log('giftList的数据', datanew)
+							if (res.data.length > 4) {
+								this.categoryHeight = "480rpx"
+							} else {
+								this.categoryHeight = "240rpx"
+							}
+						} else {
+							var datanew = this.chunk(this.giftList, 8)
+							this.giftList = datanew;
+						}
+
+						// this.giftList = res.data
+					}
+				});
+			},
+			// 传进数组和指定个数，进行拆分
+			chunk: function(array, size) {
+				//获取数组的长度，如果你传入的不是数组，那么获取到的就是undefined
+				const length = array.length
+				//判断不是数组，或者size没有设置，size小于1，就返回空数组
+				if (!length || !size || size < 1) {
+					return []
+				}
+				//核心部分
+				let index = 0 //用来表示切割元素的范围start
+				let resIndex = 0 //用来递增表示输出数组的下标
+
+				//根据length和size算出输出数组的长度，并且创建它。
+				let result = new Array(Math.ceil(length / size))
+				//进行循环
+				while (index < length) {
+					//循环过程中设置result[0]和result[1]的值。该值根据array.slice切割得到。
+					result[resIndex++] = array.slice(index, (index += size))
+				}
+				//输出新数组
+				return result
+			},
+			// 我的余额
+			getMoney() {
+				httpsRequest.get("/app/coin/userBlanace").then(res => {
+					if (res.code == 0 && res.data) {
+						this.money = res.data.coinBalance
+					}
+				});
+			},
+			// 获取金币余额
+			getMyMoney() {
+				httpsRequest.get("/app/coin/userBlanace").then(res => {
+					if (res.code == 0 && res.data) {
+						//获取金币余额
+						let jinbi = res.data.coinBalance
+						//计算总价
+						let price = (Number(this.countMin) * Number(this.ChatPrice)).toFixed(0)
+						// this.totalPrice = price
+						console.log(price, 'jinbijinbi', jinbi, this.ChatPrice)
+						if (Number(jinbi) < Number(this.ChatPrice)) {
+							uni.showToast({
+								title:this.app.$t('pal.jbbz'),// '金币不足，即将自动挂断',
+								icon: 'none',
+								duration: 3000
+							})
+						}
+
+						// if (price > jinbi) {
+						// 	//余额不足，直接进行挂断操作
+						// 	this.closeRoom()
+						// }
+					}
+				});
+			},
+			timing(e) {
+				this.timeData = e
+				// console.log(this.timeData, '通话时间')
+				if (this.currentSeconds == 60) { //如果达到60秒了，那么重置秒数，并且给分钟+1
+					this.countMins++
+				}
+				if (this.isUser != 1) {
+					return
+				}
+				this.currentSeconds++
+				if (this.currentSeconds == 60) { //如果达到60秒了，那么重置秒数，并且给分钟+1
+					this.currentSeconds = 0
+					this.countMin++
+					this.deduction()
+				}
+
+			},
+			deduction() {
+				httpsRequest.postT("/app/chat/deductionCharges?chatContentId=" + this.chatContentId + '&voiceLength=' +
+					this.timeData).then(res => {
+					console.log(res, '进行扣费', this.timeData)
+					if (res.code == 0) {
+						console.log(res, '进行扣费成功')
+						this.getMyMoney()
+					} else {
+						// 扣费失败 关闭聊天室
+						this.closeRoom()
+						// uni.showToast({
+						// 	title: res.msg,
+						// 	icon: 'none'
+						// })
+					}
+
+				});
+
+			},
+			isBack() {
+				let pages = getCurrentPages(); //获取所有页面栈实例列表
+				let nowPage = pages[pages.length - 1]; //当前页页面实例
+				if (nowPage) {
+					uni.setStorageSync('isDial', false)
+					uni.navigateBack()
+				} else {
+					uni.switchTab({
+						url: '/pages/jiaoyou/index',
+						success() {
+							uni.setStorageSync('isDial', false)
+						}
+					})
+				}
+				if(this.AUDIO){
+					this.AUDIO.stop();
+				}
+			},
+			// 发布音视频
+			getstartLocalAudio() {
+				if (this.messageType == 5) { // 开启视频startLocalAudio
+					this.trtcCloud.setBeautyLevel(9); //美颜0-9 
+					this.trtcCloud.setBeautyStyle(TRTCBeautyStyle
+						.TRTCBeautyStylePitu
+					); //美颜风格 TRTCBeautyStyleSmooth：光滑；TRTCBeautyStyleNature：自然；TRTCBeautyStylePitu：优图
+					console.log('发布本地视频流', this.myuserId)
+					this.getManifestVideoAndAudio()//获取一下视频音频的权限
+					this.trtcCloud.startLocalPreview(this.isFrontCamera, this.myuserId);
+
+					this.isVideo = 1
+				}else{
+					this.getManifestAudio()//获取一下音频的权限
+				}
+				console.log('发布本地视频流')
+			},
+			// 定时器获取电话状态
+			getVideoStatus() {
+				this.videoStatus = uni.getStorageSync('videoStatus')
+				this.timer = setInterval(() => {
+					this.videoStatus = uni.getStorageSync('videoStatus')
+				}, 1000)
+			},
+			// 点击接通电话
+			Answer() {
+				console.log(88888888888)
+				this.AUDIO.stop();
+				httpsRequest.postT("/app/chat/updateChatContent?chatContentId=" + this.chatContentId +
+						'&videoStatus=2')
+					.then(res => {
+						if (res.code == 0) {
+							console.log(res)
+							if (this.messageType == 5) {
+								// 拉取远端音视频
+								this.trtcCloud.startRemoteView(this.focusedUserId, TRTCVideoStreamType
+									.TRTCVideoStreamTypeSmall, this.focusedUserId)
+							}
+							// 开启音频
+							this.trtcCloud.enableAudioVolumeEvaluation(300);
+							this.trtcCloud.startLocalAudio(TRTCAudioQuality
+								.TRTCAudioQualityDefault
+							); ////TRTCAudioQualitySpeech，流畅  TRTCAudioQualityDefault，默认 TRTCAudioQualityMusic，高音质
+							this.isMicrophone = true //开启麦克风
+							this.isVoice = true
+							this.isAnswer = false
+							this.shipinFlag = 2;
+							this.$forceUpdate()
+						} else {
+							uni.showToast({
+								title: res.msg,
+								icon: 'none'
+							})
+						}
+					});
+			},
+			// 摄像头切换关闭 打开
+			changeCamera() {
+				// #ifdef APP
+				// 在弹出选择弹框之前先判断一下是否获取了摄像头权限
+				const sysInfo = uni.getSystemInfoSync()
+				if (sysInfo.osName == 'ios') { //ios
+
+				} else { //安卓
+					var Manifest = plus.android.importClass("android.Manifest");
+					var MainActivity = plus.android.runtimeMainActivity();
+					let flag = MainActivity.checkSelfPermission(Manifest.permission.CAMERA)
+					console.log(flag); // 查看是否拥有摄像头权限 -1/0
+					if (flag == -1) { //没有授权
+						this.isShowTipsImg = true
+						plus.android.requestPermissions(['android.permission.CAMERA'], (success) => {
+							this.isShowTipsImg = false
+						}, (err) => {
+							this.isShowTipsImg = false
+						})
+						return
+					} else {
+						this.isShowTipsImg = false
+					}
+
+				}
+				// #endif
+				if (this.isCamera) {
+					this.trtcCloud.stopLocalPreview();
+					this.isCamera = false
+					this.isVideo = 0
+				} else {
+					// const userId = this.userId; // view id
+					this.trtcCloud.setBeautyLevel(9); //美颜0-9 
+					this.trtcCloud.setBeautyStyle(TRTCBeautyStyle
+						.TRTCBeautyStylePitu
+					); //美颜风格 TRTCBeautyStyleSmooth：光滑；TRTCBeautyStyleNature：自然；TRTCBeautyStylePitu：优图
+					this.trtcCloud.startLocalPreview(this.isFrontCamera, this.userId);
+					this.isVideo = 1
+					this.isCamera = true
+				}
+			},
+			// 点击翻转摄像头
+			changeFlip() {
+				this.isFrontCamera = !this.isFrontCamera
+				// 切换前置或后置摄像头
+				this.trtcCloud.switchCamera(this.isFrontCamera);
+			},
+			// 点击扬声器切换
+			changeLoudspeaker() {
+				if (this.isLoudspeaker) {
+					this.trtcCloud.setAudioRoute(TRTCAudioRoute
+						.TRTCAudioRouteEarpiece
+					); // TRTCAudioRoute.TRTCAudioRouteEarpiece (听筒) TRTCAudioRouteSpeaker(扬声器)
+					this.isLoudspeaker = false
+				} else {
+					this.trtcCloud.setAudioRoute(TRTCAudioRoute
+						.TRTCAudioRouteSpeaker
+					); // TRTCAudioRoute.TRTCAudioRouteEarpiece (听筒) TRTCAudioRouteSpeaker(扬声器)
+					this.isLoudspeaker = true
+				}
+			},
+			// 点击麦克风切换
+			changeMicrophone() {
+				// #ifdef APP
+				// 在弹出选择弹框之前先判断一下是否获取了麦克风权限
+				const sysInfo = uni.getSystemInfoSync()
+				if (sysInfo.osName == 'ios') { //ios
+
+				} else { //安卓
+					var Manifest = plus.android.importClass("android.Manifest");
+					var MainActivity = plus.android.runtimeMainActivity();
+					let flag = MainActivity.checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+					console.log(flag); // 查看是否拥有麦克风权限 -1/0
+					if (flag == -1) { //没有授权
+						this.isShowTipsImgs = true
+						plus.android.requestPermissions(['android.permission.RECORD_AUDIO'], (success) => {
+							this.isShowTipsImgs = false
+						}, (err) => {
+							this.isShowTipsImgs = false
+						})
+						return
+					} else {
+						this.isShowTipsImgs = false
+					}
+
+				}
+				// #endif
+				if (this.isMicrophone) {
+					this.trtcCloud.stopLocalAudio();
+					this.isMicrophone = false
+				} else {
+					if (this.videoStatus == 2) {
+						this.trtcCloud.startLocalAudio(TRTCAudioQuality
+							.TRTCAudioQualityDefault
+						); ////TRTCAudioQualitySpeech，流畅  TRTCAudioQualityDefault，默认 TRTCAudioQualityMusic，高音质
+					}
+					this.isMicrophone = true
+				}
+			},
+			// 获取票据
+			getUserSig() {
+				httpsRequest.getT('/app/chat/selectSign').then(res => {
+					if (res.code == 0) {
+						console.log(res.data, '*************')
+						// 链接房间
+						this.initRoom(res.data)
+						this.AUDIO.src =
+							uni.getStorageSync('MusicUrl') ? uni.getStorageSync('MusicUrl') :
+							'https://img.tukuppt.com/newpreview_music/09/00/23/5c890e127ef2071538.mp3';
+						this.AUDIO.loop = true
+						this.$nextTick(function() {
+							this.AUDIO.play();
+							console.log('开始播放')
+						});
+
+					} else {
+						uni.showToast({
+							title: res.msg,
+							icon: 'none'
+						})
+					}
+				})
+			},
+			// 连接TRTC房间
+			initRoom(userSig) {
+				const params = {
+					sdkAppId: uni.getStorageSync('trtcAppId'), // Please replace with your own sdkAppId
+					userId: uni.getStorageSync('userId') + '', // Please replace with your own userid
+					roomId: 0,
+					strRoomId: this.chatContentId.toString(), // Please replace with your own room number 
+					userSig: userSig, // Please replace with your own userSig
+					role: TRTCRoleType.TRTCRoleAnchor //角色 TRTCRoleAnchor 主播 TRTCRoleAudience 观众
+				};
+				this.trtcCloud.enterRoom(params, TRTCAppScene.TRTCAppSceneVideoCall);
+			},
+			// 发起人关闭通话
+			closeRoom() {
+				let that = this
+				console.log(999999999)
+				that.AUDIO.stop();
+				let data = {
+					videoStatus: 5,
+					chatContentId: that.chatContentId
+				}
+				let hasRemainder = that.timeData % 60 !== 0;
+				data.voiceLength = that.timeData //秒数
+				data.minute = that.countMins //分钟数
+				console.log(data, '=========')
+				// 通话状态 1申请中 2通话中 3已取消 4已拒绝  5已结束
+				httpsRequest.postT("/app/chat/updateChatContent", data)
+					.then(res => {
+						if (res.code == 0) {
+							// this.bindExitRoom()
+							let messageData = {
+								userId: that.focusedUserId,
+								content: '',
+								messageType: 99,
+								chatConversationId: that.chatConversationId
+							}
+							let sendMessage = JSON.stringify(messageData);
+							console.log(sendMessage,'走了')
+							uni.sendSocketMessage({
+								data: sendMessage,
+								success(res) {
+									//发送挂断消息之后再进行退房操作
+									that.bindExitRoom()
+								},
+								fail(err) {
+									console.log(err);
+								}
+							})
+							that.bindExitRoom()
+						} else {
+							uni.showToast({
+								title: res.msg,
+								icon: 'none'
+							})
+						}
+					});
+			},
+			bindExitRoom() {
+				// 退房关闭对应 摄像头 和麦克风
+				// if (this.messageType == 5) { //关闭摄像头
+				// 	this.trtcCloud.stopLocalPreview();
+				// }
+				// this.trtcCloud.stopLocalAudio(); //关闭麦克风
+				// 调取TRTC退房事件
+				this.trtcCloud.exitRoom();
+			},
+			//获取用户信息
+			getByUserInfo() { //接收人 2  发起人 1
+				console.log(this.focusedUserId + '*****************')
+				httpsRequest.getT("/app/user/selectUserDetailsByUserId?userId=" + this.focusedUserId).then(
+					res => {
+						if (res.code == 0) {
+							this.userInfo = res.data
+						}
+					});
+			},
+		}
+	}
+</script>
+
+<style>
+	.tips {
+		width: 750rpx;
+		padding: 30rpx;
+		position: fixed;
+		top: 60rpx;
+		left: 0;
+		z-index: 99999 !important;
+		background-color: #ffffff;
+	}
+
+	.tipstxt {
+		font-size: 26rpx;
+		color: #333333;
+	}
+
+	.flex-row {
+		flex-direction: row;
+	}
+
+	.contontVideo {
+		width: 750rpx;
+		position: relative;
+		flex-direction: column;
+		background-image: url('https://web.im-soul.com/image/yuyinbg.png');
+		background-size: 100%;
+		background-repeat: no-repeat;
+		/* flex: 1; */
+	}
+
+	.contontVideo-video {
+		/* 	width: 750rpx;
+		flex: 1; */
+
+	}
+
+	.bigImage {
+		background-image: url('https://web.im-soul.com/image/yuyinbg.png');
+		background-size: 100%;
+		background-repeat: no-repeat;
+	}
+
+	.contontVideo-videomin {
+		position: absolute;
+		top: 100rpx;
+		right: 20rpx;
+		z-index: 99;
+		width: 200rpx;
+		height: 400rpx;
+	}
+
+
+
+	.contontVideo-Image {
+		width: 750rpx;
+		/* flex: 1; */
+	}
+
+	.contontVideo-Content {
+		width: 750rpx;
+		position: absolute;
+		top: 233rpx;
+		left: 0;
+		right: 0;
+		z-index: 999;
+	}
+
+	.contontVideo-userbox {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		flex-direction: column;
+
+	}
+
+	.contontVideo-avatar {
+		width: 170rpx;
+		height: 170rpx;
+		border-radius: 24rpx;
+	}
+
+	.contontVideo-tit {
+		font-family: Source Han Sans CN;
+		font-weight: 500;
+		font-size: 44rpx;
+		color: #FFFFFF;
+	}
+
+	.contontVideo-mintit {
+		font-family: Source Han Sans CN;
+		font-weight: 500;
+		font-size: 28rpx;
+		color: #FFFFFF;
+	}
+
+	.usecontontVideo-bottom {
+		text-align: center;
+		margin: 0 50rpx 0;
+		position: fixed;
+		bottom: 90rpx;
+		left: 0;
+		right: 0;
+		z-index: 999;
+	}
+
+	.usecontontVideo-tip {
+		height: 62rpx;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.usecontontVideo-tipcolor {
+		line-height: 62rpx;
+		padding: 0 30rpx;
+		border-radius: 31rpx;
+		background: rgba(0, 0, 0, 0.4);
+		font-family: Source Han Sans CN;
+		font-weight: 500;
+		font-size: 28rpx;
+		color: #FFFFFF;
+	}
+
+	.usecontontVideo-gift {
+		height: 150rpx;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		flex-direction: row;
+		position: relative;
+
+	}
+
+	.gift-box {
+		background: rgba(0, 0, 0, 0.4);
+		display: flex;
+		align-items: center;
+		flex-direction: row;
+		font-family: PingFang SC;
+		font-weight: 500;
+		font-size: 28rpx;
+		color: #FFFFFF;
+		line-height: 62rpx;
+		padding: 0 40rpx 0 30rpx;
+		border-radius: 31rpx;
+	}
+
+	.gift-Img {
+		width: 108rpx;
+		position: absolute;
+		right: 130rpx;
+		top: 18rpx;
+		z-index: 900;
+	}
+
+	/* 底部按钮样式 */
+	.usecontontVideo-btn {
+		margin-top: 50rpx;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		flex-direction: row;
+		position: relative;
+		z-index: 999;
+
+	}
+
+	.usecontontVideo-btnImage {
+		width: 164rpx;
+		height: 164rpx;
+	}
+
+	/* 发起人语音样式按钮 */
+	.usecontontVideo-btnIcon {
+		width: 150rpx;
+		height: 150rpx;
+		border-radius: 50%;
+		background: #FFFFFF;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.btnicon-Image {
+		width: 57rpx;
+		height: 68rpx;
+	}
+
+	/* 发起人视频样式按钮 */
+	.usecontontVideo-btnIconS {
+		width: 150rpx;
+		height: 150rpx;
+		border-radius: 50%;
+		background: rgba(0, 0, 0, 0.4);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.btnicon-Images {
+		width: 80rpx;
+		height: 80rpx;
+	}
+</style>

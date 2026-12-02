@@ -1,0 +1,371 @@
+<template>
+	<view class="headTop flex align-center justify-center  flex-column">
+		<view class="head_box" :style="paddingStyle" v-for="(item,index) in list" :key="index">
+			<view class="head_boxhead">
+				<view class="head_img" @tap.stop.prevent="clickItem(1,index)">
+					<image :src="item.imageUrl ? item.imageUrl : '/static/logo.png'" mode="aspectFill" class="head_img">
+					</image>
+				</view>
+				<view class="head_boxhead_right ">
+					<view class="" @tap.stop.prevent="clickItem(0,index)">
+						<view class="  flex align-center" style="flex-direction: row;">
+							<text class="head_name">{{item.nickName}}</text>
+							<view class="womanbox " v-if="item.sex==2">
+								<image src="@/static/images/jiaoyou/whitewoman.png" mode="widthFix"
+									style="width: 18rpx;height: 17rpx;margin-right: 6rpx;">
+									<text v-if="item.age" class="sextit">{{item.age}}</text>
+							</view>
+							<view class="manbox " v-if="item.sex==1">
+								<image src="@/static/images/jiaoyou/whiteman.png" mode="widthFix"
+									style="width: 18rpx;height: 17rpx;margin-right: 6rpx;">
+									<text v-if="item.age" class="sextit">{{item.age}}</text>
+							</view>
+						</view>
+						<text class="head_data">{{item.createTime}}</text>
+					</view>
+
+					<view v-if="item.status==2&&item.userId!=userId &&item.followCount==0"
+						@tap.stop.prevent="clickItem(2,index)">
+						<view v-if="item.followCount==0" class="guanzhu"> <text class="guanzhutxt">{{app.$t('dt.gz')}}</text></view>
+						<view v-if="item.followCount==1" class="guanzhu"> <text class="guanzhutxt">{{app.$t('dt.qxgz')}}</text></view>
+					</view>
+					<view v-if="item.status==2&&item.userId!=userId &&item.followCount==1"
+						@tap.stop.prevent="clickItem(13,index)">
+						<view class="guanzhu">
+							<text class="guanzhutxt">{{app.$t('dt.sxt')}}</text>
+						</view>
+					</view>
+
+					<view class="flex align-center" style="flex-direction: row;" v-if="className">
+						<view v-if="item.status == 1||item.status == 3"
+							style="height: fit-content;padding: 10rpx 20rpx;background-color: #E6E6E6;border-radius: 24rpx;"
+							@tap.stop.prevent="clickItem(5,index)">
+							<text style="font-size: 24upx;color: #A3A3A3;">{{app.$t('dt.editor')}}</text>
+						</view>
+						<view class="flex" v-if="className"
+							style="margin-left: 20rpx;height: fit-content;padding: 10rpx 20rpx;background-color: #E6E6E6;border-radius: 24rpx;"
+							@tap.stop.prevent="clickItem(4,index)">
+							<text style="font-size: 24upx;color: #A3A3A3;">{{app.$t('dt.delete')}}</text>
+						</view>
+					</view>
+				</view>
+			</view>
+			<view class="" style="margin:20rpx 0;">
+				<view class="" v-if="item.content" @tap.stop.prevent="clickItem(0,index)">
+					<text class="head_conten">{{item.content}}</text>
+				</view>
+
+				<view @tap.stop.prevent="clickItem(0,index)" v-if="item.img.length==0&&item.videoUrl"
+					style="border-radius: 15rpx;margin-top:20rpx">
+					<view class="" style="width: 646rpx;height: 320rpx;border-radius: 15rpx;position: relative;">
+						<image :src="item.imageUrl ? item.imageUrl : '/static/logo.png'"
+							style="width: 646rpx;height: 320rpx;border-radius: 15rpx;" mode="aspectFill"></image>
+						<view class=""
+							style="position: absolute;left:0;right:0;width: 646rpx;height: 320rpx;border-radius: 15rpx;background: rgba(0, 0, 0, 0.7);align-items: center;justify-content: center;">
+							<!-- <u-icon name="play-right-fill" color="#ffffff" size="48"></u-icon> -->
+							<image src="/static/images/playVideo.png" style="width: 80rpx;height: 80rpx;"></image>
+						</view>
+					</view>
+				</view>
+
+				<view class="head_image" :style="item.img>=3?'justify-content: space-between;':''"
+					@tap.stop.prevent="clickItem(0,index)">
+					<view v-for="(imgs,indimg) in item.img" :key="indimg" :style="indimg==2?'position: relative;':''"
+						@tap.stop.prevent="clickItem(7,index,indimg)">
+						<image :src="imgs" mode="aspectFill" class="img" :style="item.img>=3?'':'margin-right:30rpx;'">
+						</image>
+						<view class="imgbox" v-if="indimg==2&&item.imgleng&&item.imgleng.length-item.img.length>0">
+							<u-icon name="photo" color="#FFFFFF"></u-icon>
+							<text class="imgboxtit">+{{item.imgleng.length-item.img.length}}</text>
+						</view>
+					</view>
+				</view>
+
+				<view class="  flex align-center" v-if="item.address" style="flex-direction: row;"
+					:style="item.videoUrl?'margin-top:10rpx':'margin-top:40rpx'" @tap.stop.prevent="openMap(item)">
+					<image src="@/static/images/jiaoyou/dtadd.png" style="width: 22rpx;height: 28rpx;"></image>
+					<text class="addname">
+						{{item.address}}
+					</text>
+				</view>
+
+				<!-- 分享 评论 点赞  -->
+				<view class="user_mk">
+					<view class="mk " @tap.stop.prevent="clickItem(3,index)">
+						<text class="mk_nums">{{item.browseCount}}{{app.$t('dt.browse')}}</text>
+					</view>
+
+					<view class="mk justify-center" @tap.stop.prevent="clickItem(3,index)">
+						<view class="mk_image ">
+							<image src="@/static/images/msg/zans.png" v-if="item.goodTalkByUserCount != 1"
+								class="mk_image"></image>
+							<image src="@/static/images/msg/zana.png" v-if="item.goodTalkByUserCount == 1"
+								class="mk_image"></image>
+						</view>
+						<text class="mk_num">{{app.$t('dt.zan')}}</text>
+					</view>
+
+					<view class="mk justify-end" @tap.stop.prevent="clickItem(0,index)">
+						<image src="@/static/images/msg/msgs.png" class="mk_image"></image>
+						<text class="mk_num">{{app.$t('dt.review')}}</text>
+					</view>
+				</view>
+
+				<view class="padding-left-sm" style="color: red;" v-if="item.status==3&&item.auditContent">
+					{{app.$t('dt.refusal')}}：{{item.auditContent}}
+				</view>
+
+			</view>
+		</view>
+	</view>
+</template>
+
+<script>
+	export default {
+		props: {
+			list: {
+				type: Array,
+				default: []
+			},
+			className: {
+				type: Boolean,
+				default: false
+			},
+			paddingStyle: {
+				type: String,
+				default: 'padding: 30rpx 20rpx;'
+			}
+
+		},
+		data() {
+			return {
+				app: getApp().globalData,
+				userId: uni.getStorageSync('userId'),
+				VideoImage: uni.getStorageSync('VideoImage'),
+				currentPlayingIndex: -1
+			}
+		},
+		created() {
+			this.VideoImage = uni.getStorageSync('VideoImage')
+		},
+		methods: {
+			play(index) {
+				if (this.currentPlayingIndex !== -1 && this.currentPlayingIndex !== index) {
+					const prevVideoContext = uni.createVideoContext(`myvideo${this.currentPlayingIndex}`);
+					prevVideoContext.pause();
+				}
+				this.currentPlayingIndex = index;
+			},
+			//转换日期格式
+			formatDate(dateString) {
+				// 确保输入的字符串是日期格式
+				const regex = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})$/;
+				const match = dateString.match(regex);
+
+				if (match) {
+					// 返回去掉年的日期格式
+					return `${match[2]}-${match[3]} ${match[4]}:${match[5]}:00`;
+				} else {
+					return "Invalid date format";
+				}
+			},
+			clickItem(index, item, ind) {
+				this.$emit('click', {
+					index: index,
+					id: item,
+					ind: ind
+				});
+			}
+		}
+	}
+</script>
+
+<style>
+	.headTop {
+		width: 750rpx;
+	}
+
+	.head_box {
+		width: 686rpx;
+		margin: 0 30rpx 20rpx;
+		border-radius: 24rpx;
+
+		background: #FFFFFF;
+	}
+
+	.head_boxhead {
+		display: flex;
+		align-items: center;
+		flex-direction: row;
+	}
+
+	.head_img {
+		width: 78rpx;
+		height: 78rpx;
+		border-radius: 100rpx;
+	}
+
+
+	.head_boxhead_right {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		flex-direction: row;
+		flex: 1;
+		margin-left: 20rpx;
+	}
+
+	.head_name {
+		font-family: PingFang SC;
+		font-weight: bold;
+		font-size: 28rpx;
+		color: #060606;
+	}
+
+	.womanbox {
+		background: #FC2E54;
+		border-radius: 10rpx;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		flex-direction: row;
+		margin-left: 6rpx;
+		padding: 0 10rpx;
+		width: 80rpx;
+	}
+
+	.manbox {
+		width: 80rpx;
+		background: #38CAFF;
+		border-radius: 10rpx;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		flex-direction: row;
+		margin-left: 6rpx;
+		padding: 0 10rpx;
+	}
+
+	.sextit {
+		font-family: Microsoft YaHei;
+		font-weight: 400;
+		font-size: 22rpx;
+		color: #FFFFFF;
+	}
+
+	.head_data {
+		font-family: PingFang SC;
+		font-weight: 500;
+		font-size: 24rpx;
+		color: #999999;
+	}
+
+	.guanzhu {
+		border-radius: 55rpx;
+		border: 1px solid #FF7CA2;
+		padding: 4rpx 20rpx;
+
+	}
+
+	.guanzhutxt {
+
+		font-family: Microsoft YaHei;
+		font-weight: 400;
+		color: #FF7CA2;
+		font-size: 24rpx;
+	}
+
+	.head_conten {
+		font-size: 32rpx;
+		color: #000000;
+		font-weight: 500;
+	}
+
+	.head_image {
+		margin-top: 20rpx;
+		display: flex;
+		align-items: center;
+		flex-direction: row;
+	}
+
+	.img {
+		width: 210rpx;
+		height: 180rpx;
+		border-radius: 15rpx;
+	}
+
+	.imgbox {
+		position: absolute;
+		bottom: 20rpx;
+		right: 40rpx;
+		z-index: 9;
+		background: rgba(0, 0, 0, 0.5);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		flex-direction: row;
+		padding: 2rpx 10rpx;
+		border-radius: 12rpx;
+	}
+
+	.imgboxtit {
+		font-family: Microsoft YaHei;
+		font-weight: 400;
+		font-size: 24rpx;
+		color: #FFFFFF;
+	}
+
+
+
+	// /* 分享 评论 点赞 */
+	.user_mk {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		flex-direction: row;
+		margin-top: 20rpx;
+	}
+
+
+	.mk {
+		display: flex;
+		align-items: center;
+		flex-direction: row;
+	}
+
+
+	.mk_image {
+		width: 38rpx;
+		height: 38rpx;
+	}
+
+	.mk_num {
+		font-family: PingFang SC;
+		font-weight: 500;
+		font-size: 24rpx;
+		color: #1C1C1C;
+		margin-left: 4rpx;
+	}
+
+	.mk_nums {
+		font-family: PingFang SC;
+		font-weight: 500;
+		font-size: 24rpx;
+		color: #999999;
+	}
+
+	.addname {
+		width: 400rpx;
+		color: #FE6D70;
+		font-size: 26rpx;
+		margin-left: 10rpx;
+
+		white-space: nowrap;
+		/* 防止文本换行 */
+		overflow: hidden;
+		/* 隐藏超出容器的部分 */
+		text-overflow: ellipsis;
+		/* 用省略号表示被裁剪的文本 */
+
+	}
+</style>

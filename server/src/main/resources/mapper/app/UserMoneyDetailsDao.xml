@@ -1,0 +1,311 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.sqx.modules.app.dao.UserMoneyDetailsDao">
+
+    <select id="monthIncome" resultType="Double">
+        select sum(money)  from user_money_details where user_id=#{userId} and classify=4 and type=2 and state=2 and   date_format(create_time,'%Y-%m')=date_format(#{date},'%Y-%m')
+    </select>
+
+    <select id="selectMyProfit" resultType="Double">
+        select sum(money) from user_money_details where user_id=#{userId} and classify=3
+    </select>
+
+    <select id="selectSumMoneyByClassifyAndUserId" resultType="Double">
+        select ifnull(sum(money),0) from user_money_details
+        where user_id=#{userId}
+        <if test="classify!=null">
+            and classify=#{classify}
+        </if>
+        <if test="classify==null">
+            and classify in (5,6)
+        </if>
+        <if test="time!=null">
+            <if test="flag==1">
+                and date_format(create_time,'%Y-%m-%d')=date_format(#{time},'%Y-%m-%d')
+            </if>
+            <if test="flag==2">
+                and date_format(create_time,'%Y-%m')=date_format(#{time},'%Y-%m')
+            </if>
+            <if test="flag==3">
+                and date_format(create_time,'%Y')=date_format(#{time},'%Y')
+            </if>
+        </if>
+    </select>
+
+    <select id="selectConsortiaPersonMoney" resultType="com.sqx.modules.app.entity.UserEntity">
+        select * from (
+                          select u.*,
+                                 (select sum(money) from user_money_details where user_id=#{userId} and classify in (5,6) and by_user_id=u.user_id) as money
+                          from tb_user u
+                          where consortia_id=#{consortiaId}
+                      ) a
+        order by money desc
+    </select>
+
+    <select id="selectUserMoneyDetailsUserIdAndByUserId" resultType="com.sqx.modules.app.entity.UserMoneyDetails">
+        select * from user_money_details
+        where user_id=#{userId} and relation_id=#{byUserId}
+        order by create_time desc
+    </select>
+
+    <select id="selectRefundMoney" resultType="BigDecimal">
+        select ifnull(sum(money),0.00) from user_money_details
+        where content='账户余额退款'
+        <if test="flag!=null and flag==1">
+            and date_format(create_time,'%Y-%m-%d')=date_format(#{time},'%Y-%m-%d')
+        </if>
+        <if test="flag!=null and flag==2">
+            and date_format(create_time,'%Y-%m')=date_format(#{time},'%Y-%m')
+        </if>
+        <if test="flag!=null and flag==3">
+            and date_format(create_time,'%Y')=date_format(#{time},'%Y')
+        </if>
+    </select>
+    <select id="sumUserCityMoney" resultType="java.math.BigDecimal">
+        SELECT IFNULL(SUM(money),0) FROM `user_money_details`u WHERE u.user_id = #{userId} AND u.`user_level` = 3
+        <if test="flag!=null and flag==1">
+            and date_format(create_time,'%Y-%m-%d')=date_format(#{time},'%Y-%m-%d')
+        </if>
+        <if test="flag!=null and flag==2">
+            and date_format(create_time,'%Y-%m')=date_format(#{time},'%Y-%m')
+        </if>
+        <if test="flag!=null and flag==3">
+            and date_format(create_time,'%Y')=date_format(#{time},'%Y')
+        </if>
+
+    </select>
+    <select id="balanceDetailed" resultType="com.sqx.modules.app.entity.UserMoneyDetails">
+        select * from user_money_details u
+        <where>
+            <if test="userMoneyDetails.userId!=null">
+                and u.user_id = #{userMoneyDetails.userId}
+            </if>
+            <if test="userMoneyDetails.classify!=null">
+                and u.classify = #{userMoneyDetails.classify}
+            </if>
+            <if test="userMoneyDetails.userLevel!=null">
+                and u.user_level = #{userMoneyDetails.userLevel}
+            </if>
+            <if test="time!=null and time!=''">
+                and date_format(u.create_time,'%Y-%m-%d')=date_format(#{time},'%Y-%m-%d')
+            </if>
+            <if test="userMoneyDetails.screen!=null and userMoneyDetails.screen==1">
+                and u.user_level = 3
+            </if>
+            <if test="userMoneyDetails.screen!=null and userMoneyDetails.screen==2">
+                and (u.user_level != 3 or u.user_level is null)
+            </if>
+        </where>
+        order by u.create_time desc
+    </select>
+
+
+    <select id="userMoneyDetailes" resultType="com.sqx.modules.app.entity.UserMoneyDetails">
+        select
+            *
+        from
+            user_money_details
+        where classify in (1,2,3,4)
+        <if test="userId != null">
+            and user_id = #{userId}
+        </if>
+        <if test="languageType != null and languageType != ''">
+            and language_type = #{languageType}
+        </if>
+        order by create_time desc
+    </select>
+
+
+
+    <select id="queryUserRechargeRecode" resultType="java.util.Map">
+        SELECT
+            a.user_id as userId,
+            a.title,
+            a.content,
+            a.create_time as createTime,
+            a.money,
+            a.type,
+            a.classify,
+            a.relation_id as relationId,
+            a.coin_num as coinNum,
+            ifnull(b.user_name,'神秘用户') as userName,
+            b.avatar,
+            c.gift_img as giftImg,
+            ifnull(c.gift_name,'神秘礼物') as giftName
+        FROM
+            `user_money_details` a
+        LEFT JOIN tb_user b on a.by_user_id=b.user_id
+        LEFT JOIN gift c on a.relation_id=c.gift_id
+        <where>
+            <if test="userId != null">
+                and a.user_id=#{userId}
+            </if>
+            <if test="state != null">
+                and a.state=#{state}
+            </if>
+            <if test="classify != null and classify!=6">
+                and a.classify = #{classify}
+            </if>
+            <if test="classify != null and classify==6">
+                and a.classify in (6,2)
+            </if>
+            <if test="languageType != null and languageType != ''">
+                and a.language_type = #{languageType}
+            </if>
+        </where>
+        order by a.create_time DESC
+    </select>
+
+    <select id="queryAllUserRecjatgeRecode" resultType="java.util.Map">
+        SELECT
+            a.*,
+            b.user_name,
+            b.phone
+        from
+            user_money_details a
+        LEFT JOIN tb_user b on a.user_id=b.user_id
+        <where>
+            1=1
+            <if test="userName != null and userName != ''">
+                and b.user_name like concat('%',#{userName},'%')
+            </if>
+            <if test="phone != null and phone != ''">
+                and b.phone = #{phone}
+            </if>
+            <if test="type != null ">
+                and a.type = #{type}
+            </if>
+            <if test="startTime != null and startTime != ''">
+                and a.create_time &gt;= #{startTime}
+            </if>
+            <if test="endTime != null and endTime != ''">
+                and a.create_time &lt;= #{endTime}
+            </if>
+        </where>
+    </select>
+
+    <select id="queryGiftRecor" resultType="java.util.Map">
+        SELECT
+            a.*,
+            b.user_name,
+            b.phone
+        from
+            user_money_details a
+                LEFT JOIN tb_user b on a.user_id=b.user_id
+        <where>
+            <if test="type == null">
+                AND a.type IN (3, 4)
+            </if>
+            <if test="type != null">
+                AND a.type = #{type}
+            </if>
+            <if test="userName != null and userName != ''">
+                and b.user_name like concat('%',#{userName},'%')
+            </if>
+            <if test="phone != null and phone != ''">
+                and b.phone = #{phone}
+            </if>
+            <if test="startTime != null and startTime != ''">
+                and a.create_time &gt;= #{startTime}
+            </if>
+            <if test="endTime != null and endTime != ''">
+                and a.create_time &lt;= #{endTime}
+            </if>
+        </where>
+    </select>
+
+
+    <select id="queryCoinRecord" resultType="java.util.Map">
+        SELECT
+        a.*,
+        b.user_name,
+        b.phone
+        from
+        user_money_details a
+        LEFT JOIN tb_user b on a.user_id=b.user_id
+        <where>
+            <if test="type == null">
+                AND a.classify IN (5, 6)
+            </if>
+            <if test="type != null">
+                AND a.classify = #{type}
+            </if>
+            <if test="userId != null">
+                and a.user_id=#{userId}
+            </if>
+            <if test="userName != null and userName != ''">
+                and b.user_name like concat('%',#{userName},'%')
+            </if>
+            <if test="phone != null and phone != ''">
+                and b.phone = #{phone}
+            </if>
+            <if test="startTime != null and startTime != ''">
+                and a.create_time &gt;= #{startTime}
+            </if>
+            <if test="endTime != null and endTime != ''">
+                and a.create_time &lt;= #{endTime}
+            </if>
+            <if test="languageType != null and languageType != ''">
+                and a.language_type = #{languageType}
+            </if>
+        </where>
+        order by a.create_time DESC
+    </select>
+
+
+
+    <select id="giftRankingList" resultType="java.util.Map">
+        SELECT
+            SUM( a.money ) as totalMoney,
+            a.user_id as userId,
+            b.user_name as userName,
+            b.phone
+        FROM
+            user_money_details a
+                LEFT JOIN tb_user b on a.user_id=b.user_id
+        <where>
+            1=1
+            <if test="type == null">
+                and a.type in (3,4)
+            </if>
+            <if test="type != null">
+                and a.type = #{type}
+            </if>
+            <if test="userId != null">
+                and a.user_id= #{userId}
+            </if>
+            <if test="userName != null and userName != ''">
+                and b.user_name like concat('%',#{userName},'%')
+            </if>
+            <if test="phone != null and phone != ''">
+                and b.phone = #{phone}
+            </if>
+        </where>
+        GROUP BY
+            a.user_id
+        order by totalMoney DESC
+    </select>
+
+    <!--<select id="selectTeamList" resultType="Map">
+        select sum(money) as money,u.user_name as userName,u.avatar,u.user_id as userId
+        from user_money_details a
+        left join tb_user u on u.user_id=a.relation_id
+        where a.user_id=#{userId} and user_level in (1,2)
+        group by a.relation_id
+        order by a.create_time desc
+    </select>-->
+
+    <select id="selectTeamList" resultType="Map">
+        select  a.money,u.user_name as userName,u.avatar,u.user_id as userId,a.title,a.content
+        from user_money_details a
+        left join tb_user u on u.user_id=a.relation_id
+        where a.user_id=#{userId} and a.type=1 and a.classify in (1,3,4)
+        <if test="languageType != null and languageType != ''">
+            and a.language_type = #{languageType}
+        </if>
+        order by a.create_time desc
+    </select>
+
+
+</mapper>

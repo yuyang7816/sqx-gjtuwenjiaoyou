@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.sqx.modules.log.dao.SysLogOperationDao">
+
+
+    <select id="queryByParams" resultType="java.util.Map">
+        select
+            a.id,
+            a.operation,
+            a.request_uri,
+            a.request_method,
+            a.request_params as requestParams,
+            a.request_time as requestTime,
+            a.user_agent as userAgent,
+            a.ip,
+            a.status,
+            a.creator_name as creatorName,
+            a.user_id as userId,
+            a.user_type as userType,
+            a.create_time as createTime,
+            b.user_name as userName
+        from sys_log_operation a
+            left join tb_user b on a.user_id = b.user_id
+        <where>
+            <if test="userName != null and userName != ''">
+                and b.user_name like concat('%',#{userName},'%')
+            </if>
+            <if test="ip != null and ip != ''">
+                and a.ip = #{ip}
+            </if>
+            <if test="status != null">
+                and a.status = #{status}
+            </if>
+            <if test="userId != null">
+                and a.user_id = #{userId}
+            </if>
+            <if test="userType != null and userType != ''">
+                and a.user_type = #{userType}
+            </if>
+        </where>
+        order by a.create_time DESC
+    </select>
+
+</mapper>

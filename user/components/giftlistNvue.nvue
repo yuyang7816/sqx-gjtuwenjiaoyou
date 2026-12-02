@@ -1,0 +1,262 @@
+<template>
+	<view>
+		<uni-popup ref="popup" type="bottom" @maskClick="maskClick">
+			<view class="popupbox">
+				<view class="title">
+					<text class="titletxt">快来给TA送小礼物吧</text>
+				</view>
+				<view class="liwubox">
+					<view class="liwuboxleft">
+						<text style="font-size: 28rpx;">金币余额:</text>
+						<text class="yuenum">{{money}}</text>
+						<image src="../../../static/images/index/jinbi.png"
+							style="width: 35rpx;height: 35rpx;margin-left: 10rpx;">
+						</image>
+					</view>
+					<view class="popupbtn" @click="clickItem(1,'')">
+						<text class="popupbtntit">去充值</text>
+					</view>
+				</view>
+				<!-- 分类轮播 -->
+				<view class="category" v-if="giftList.length>0">
+					<view class="boxgift">
+						<swiper class="swiper" duration="300" :style="{ height: categoryHeight }"
+							@change="categoryChange">
+							<swiper-item v-for="(nav, index5) in giftList" :key="index5">
+								<view class="category-list">
+									<view class="popbox" v-for="(item,ind) in nav" :key="ind" @click="clickItem(2,item)"
+										:class="TabCurr == item.giftId?'active':''">
+										<image mode="widthFix" :src="item.giftImg"
+											style="height: 100upx;width: 100upx;margin-top: 15rpx;">
+										</image>
+										<text v-if="TabCurr != item.giftId" class="name">{{ item.giftName }}</text>
+										<view class="liwuboxleft">
+											<text class="jinbitit">{{item.giftMoney}}</text>
+											<text :class="TabCurr == item.giftId?'jinbi':'jinbis'">币</text>
+										</view>
+										<view v-if="TabCurr == item.giftId" class="zengsong" @click="clickItem(3,item)">
+											<text class="zengsongtiy">赠送</text>
+										</view>
+									</view>
+									<view class="popbox"></view>
+									<view class="popbox"></view>
+									<view class="popbox"></view>
+								</view>
+							</swiper-item>
+						</swiper>
+					</view>
+				</view>
+			</view>
+		</uni-popup>
+	</view>
+</template>
+
+<script>
+	export default {
+		name: "giftPopup",
+		props: {
+			//弹框show
+			giftShow: {
+				type: Boolean,
+				default: false
+			},
+			//礼物数据
+			giftList: {
+				type: [Object, Array],
+				default: []
+			},
+			//余额
+			money: {
+				type: Number,
+				default: '0'
+			},
+			//礼物组件高度
+			categoryHeight: {
+				type: String,
+				default: '0'
+			},
+			//选择礼物index
+			TabCurr: {
+				type: Number,
+				default: '0'
+			},
+		},
+		data() {
+			return {
+				show: false
+			};
+		},
+		created() {
+			// this.show = this.giftShow
+			console.log(this.giftShow, '=this.giftShow')
+			if (this.giftShow) {
+				this.opengift()
+			}
+		},
+		methods: {
+			// 打开礼物弹框
+			opengift() {
+				// 通过组件定义的ref调用uni-popup方法 ,如果传入参数 ，type 属性将失效 ，仅支持 ['top','left','bottom','right','center']
+				setTimeout(() => {
+					this.$refs.popup.open('bottom')
+				}, 100)
+				console.log('打开礼物弹框')
+			},
+			// categoryChange(e){
+			// 	console.log(e)
+			// },
+			maskClick() {
+				console.log('礼物弹框触发')
+				this.$emit('maskClick', this.giftShow);
+			},
+			clickItem(index, item) {
+				this.$emit('click', {
+					index: index,
+					item: item
+				});
+			},
+			// close(){
+			// 	this.$emit('close', '');
+			// }
+		}
+	}
+</script>
+
+<style>
+	.flex-row {
+		flex-direction: row;
+	}
+
+	/* 礼物弹框样式 */
+	.popupbox {
+		background: #FFFFFF;
+		padding: 0upx 30upx;
+		color: #333333;
+	}
+
+	.title {
+		padding-top: 30rpx;
+	}
+
+	.titletxt {
+		font-family: PingFang SC;
+		font-weight: bold;
+		font-size: 32rpx;
+		color: #353535;
+	}
+
+	.liwubox {
+
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		flex-direction: row;
+		margin-left: 10rpx;
+	}
+	.liwuboxleft{
+		display: flex;
+		align-items: center;
+		flex-direction: row;
+	}
+
+	.popupbtn {
+		background: #FE6D70;
+		border-radius: 55upx;
+		padding: 15upx 45upx;
+	}
+
+	.popupbtntit {
+		font-family: PingFang SC;
+		font-weight: bold;
+		font-size: 30rpx;
+		color: #FFFFFF;
+	}
+
+	.yuenum {
+		font-family: PingFang SC;
+		font-weight: 600;
+		font-size: 38rpx;
+		color: #353535;
+	}
+
+	.category {
+		width: 750rpx;
+		margin-top: 30rpx;
+	}
+
+	.boxgift {
+		width: 750rpx;
+		border-radius: 20upx;
+	}
+
+	.swiper {
+		width: 750rpx;
+	}
+
+	.category-list {
+		width: 686rpx;
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		justify-content: space-between;
+	}
+
+	.active {
+		background: #FFF2F2 !important;
+		border-radius: 28upx;
+		border: 1px solid #FE6D70;
+
+	}
+
+	.popbox {
+		width: 160rpx;
+		border: 1px solid #FFFFFF;
+		/* width: 170rpx; */
+		/* height: 221rpx; */
+		text-align: center;
+		display: flex;
+		align-items: center;
+		flex-direction: column;
+	}
+
+	.name {
+		font-size: 28rpx;
+		font-family: PingFang SC;
+	}
+
+	.jinbi {
+		font-family: PingFang SC;
+		font-size: 24rpx;
+		color: #FE6D70;
+	}
+
+	.jinbitit {
+		color: #FE6D70;
+		font-size: 32rpx;
+		font-weight: bold;
+	}
+
+	.jinbis {
+		font-size: 28rpx;
+		line-height: 56rpx;
+		color: #FE6D70;
+	}
+
+	.zengsong {
+		width: 160rpx;
+		height: 56rpx;
+		background: #FE6D70;
+		border-radius: 0px 0px 28upx 28upx;
+		padding: 10upx 0;
+		display: flex;
+		align-items: center;
+		flex-direction: column;
+	}
+
+	.zengsongtiy {
+		font-family: PingFang SC;
+		font-weight: 500;
+		font-size: 28rpx;
+		color: #FFFEFE;
+	}
+</style>

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.sqx.modules.helpCenter.dao.HelpClassifyDao">
+
+	<select id="selectList" resultType="com.sqx.modules.helpCenter.entity.HelpClassify">
+		SELECT
+			hc.*,
+			hci.classify_name,
+			hci.language_type,
+			hci.language_name
+		FROM
+			`help_classify` hc
+		LEFT JOIN help_classify_i18n hci ON hc.help_classify_id = hci.help_classify_id
+		<where>
+			<if test="parentId != null">
+				and hc.parent_id = #{parentId}
+			</if>
+			<if test="helpClassifyName != null and helpClassifyName != ''">
+				and hc.help_classify_name like concat('%', #{helpClassifyName} ,'%')
+			</if>
+		</where>
+		ORDER BY hc.sort
+	</select>
+
+    <select id="getById" resultType="com.sqx.modules.helpCenter.entity.HelpClassify">
+		SELECT
+			hc.*,
+			hci.classify_name,
+			hci.language_type,
+			hci.language_name
+		FROM
+			`help_classify` hc
+		LEFT JOIN help_classify_i18n hci ON hc.help_classify_id = hci.help_classify_id
+		where hc.help_classify_id = #{id}
+	</select>
+
+	<select id="pageInfo" resultType="com.sqx.modules.helpCenter.entity.HelpClassify">
+		SELECT
+		hc.*,
+		hci.classify_name,
+		hci.language_type,
+		hci.language_name
+		FROM
+		`help_classify` hc
+		LEFT JOIN help_classify_i18n hci ON hc.help_classify_id = hci.help_classify_id
+		<where>
+			<if test="parentId != null">
+				and hc.parent_id = #{parentId}
+			</if>
+			<if test="helpClassifyName != null and helpClassifyName != ''">
+				and hc.help_classify_name like concat('%', #{helpClassifyName} ,'%')
+			</if>
+		</where>
+		ORDER BY hc.sort
+	</select>
+
+</mapper>

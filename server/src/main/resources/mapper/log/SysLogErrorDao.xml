@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.sqx.modules.log.dao.SysLogErrorDao">
+
+    <resultMap id="resultMap" type="com.sqx.modules.log.entity.SysLogErrorEntity">
+        <id column="id" property="id"/>
+        <result property="userAgent" column="user_agent"/>
+        <result property="requestUri" column="request_uri"/>
+        <result property="requestMethod" column="request_method"/>
+        <result property="requestParams" column="request_params"/>
+        <result property="ip" column="ip"/>
+        <result property="errorInfo" column="error_info"/>
+        <result property="createTime" column="create_time"/>
+    </resultMap>
+
+    <sql id="selectAllFiled">
+        select id,user_agent,request_uri,request_method,request_params,ip,error_info,create_time from sys_log_error
+    </sql>
+
+    <select id="queryAll" resultMap="resultMap">
+        <include refid="selectAllFiled">
+        </include>
+        <where>
+            <if test="method != null and method != ''">
+                and request_method = #{method}
+            </if>
+            <if test="ip != null and ip != ''">
+                and ip = #{ip}
+            </if>
+            <if test="uri != null and uri != ''">
+                and request_uri like concat('%',#{uri},'%')
+            </if>
+        </where>
+        order by create_time desc
+    </select>
+
+</mapper>

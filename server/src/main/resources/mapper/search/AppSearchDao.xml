@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.sqx.modules.search.dao.AppSearchDao">
+
+    <select id="selectAppSearchNum"  resultType="String">
+      select   search_name AS searchName  from search group by search_name  order by count(search_name) desc limit 5
+
+    </select>
+
+    <delete id="deleteAppSearch">
+           delete  from search  where user_id=#{userId}
+    </delete>
+
+    <select id="selectSearchList" resultType="com.sqx.modules.search.entity.Search">
+        select s.*,u.user_name as userName,u.phone from search s
+        left join tb_user u on u.user_id=s.user_id
+        where 1=1
+        <if test="searchName!=null and searchName!=''">
+            and s.search_name like concat('%',#{searchName},'%')
+        </if>
+        <if test="userName!=null and userName!=''">
+            and u.user_name like concat('%',#{userName},'%')
+        </if>
+        <if test="phone!=null and phone!=''">
+            and u.phone like concat('%',#{phone},'%')
+        </if>
+        <if test="startTime!=null and startTime!=''">
+            and date_format(s.update_time,'%Y-%m-%d')>=date_format(#{startTime},'%Y-%m-%d')
+        </if>
+        <if test="endTime!=null and endTime!=''">
+            and date_format(s.update_time,'%Y-%m-%d')&lt;=date_format(#{endTime},'%Y-%m-%d')
+        </if>
+        order by s.update_time
+    </select>
+
+
+</mapper>

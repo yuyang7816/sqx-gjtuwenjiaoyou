@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.sqx.modules.banner.dao.BannerDao">
+
+    <select id="selectList" resultType="com.sqx.modules.banner.entity.Banner">
+        select * from banner b
+        LEFT JOIN banner_i18n bi ON bi.banner_id = b.id
+        where b.classify=#{classify} and b.`state`=1
+        <if test="city!=null and city!=''">
+            and b.city=#{city}
+        </if>
+        <if test="languageType != null and languageType !=''">
+            and bi.language_type = #{languageType}
+        </if>
+        order by b.sort desc
+    </select>
+
+    <select id="selectLists" resultType="com.sqx.modules.banner.entity.Banner">
+        SELECT
+        b.*,
+        bi.banner_name,
+        bi.banner_describes,
+        bi.language_type,
+        bi.language_name
+        FROM
+        banner b
+        LEFT JOIN banner_i18n bi ON bi.banner_id = b.id
+        where b.classify = #{classify}
+        <if test="state != null and state != -1">
+            and b.state = #{state}
+        </if>
+        <if test="languageType != null and languageType !=''">
+            and bi.language_type = #{languageType}
+        </if>
+        order by b.sort
+    </select>
+    <select id="selectPage" resultType="com.sqx.modules.banner.entity.Banner">
+        SELECT
+        b.*,
+        bi.banner_name,
+        bi.banner_describes,
+        bi.language_type,
+        bi.language_name
+        FROM
+        banner b
+        LEFT JOIN banner_i18n bi ON bi.banner_id = b.id
+        where b.classify = #{classify}
+        <if test="state != null and state != -1">
+            and b.state = #{state}
+        </if>
+        <if test="city!=null and city!=''">
+            and b.city= #{city}
+        </if>
+        <if test="languageType != null and languageType !=''">
+            and bi.language_type = #{languageType}
+        </if>
+        order by b.sort
+    </select>
+    <select id="getById" resultType="com.sqx.modules.banner.entity.Banner">
+        SELECT
+        b.*,
+        bi.banner_name,
+        bi.banner_describes,
+        bi.language_type,
+        bi.language_name
+        FROM
+        banner b
+        LEFT JOIN banner_i18n bi ON bi.banner_id = b.id
+        where b.id = #{id}
+        <if test="languageType != null and languageType !=''">
+            and b.language_type = #{languageType}
+        </if>
+    </select>
+
+
+</mapper>

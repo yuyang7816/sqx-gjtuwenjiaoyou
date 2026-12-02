@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.sqx.modules.gift.dao.TalkGiftDao">
+
+    <select id="queryByTalkInd" resultType="java.util.Map">
+        SELECT
+            SUM(a.gift_money) as totalMoney,
+            ifnull(c.user_id,null) AS sendUserId,
+            ifnull(c.user_name,'神秘用户') as sendUserName,
+            c.avatar
+        FROM
+            talk_gift a
+                LEFT JOIN talk b ON a.talk_id = b.talk_id
+                LEFT JOIN tb_user c ON a.send_user_id = c.user_id
+        WHERE
+            a.talk_id = #{talkId}
+        GROUP BY
+            a.send_user_id
+        ORDER BY totalMoney desc
+    </select>
+
+    <select id="queryTalkGiftDetails" resultType="java.util.Map">
+        SELECT
+            ifnull(c.user_id,null) AS sendUserId,
+            a.gift_money as giftMoney,
+            a.gift_name as giftName,
+            a.gift_img as giftImg,
+            a.create_time as sendTime,
+            a.popular_value as popularValue,
+            ifnull(c.user_name,'神秘用户') as sendUserName,
+            c.avatar
+        FROM
+            talk_gift a
+                LEFT JOIN talk b ON a.talk_id = b.talk_id
+                LEFT JOIN tb_user c ON a.send_user_id = c.user_id
+        <where>
+            <if test="talkId != null ">
+                and a.talk_id = #{talkId}
+            </if>
+            <if test="sendUserName != null and sendUserName != ''">
+                and c.user_name like concat('%',#{sendUserName},'%')
+            </if>
+            <if test="popularValue != null">
+                and a.popular_value = #{popularValue}
+            </if>
+            <if test="giftName != null and giftName != ''">
+                and a.gift_name like concat ('%',#{giftName},'%')
+            </if>
+
+        </where>
+        <if test="sort == null">
+            ORDER BY a.create_time desc
+        </if>
+        <if test="sort == 1">
+            ORDER BY a.gift_money desc
+        </if>
+        <if test="sort == 2">
+            ORDER BY a.popular_value desc
+        </if>
+    </select>
+
+
+    <select id="queryTotalData" resultType="com.sqx.modules.gift.entity.vo.TalkDataVO">
+        SELECT
+            sum( gift_money ) as totalCoin,
+            COUNT(*) as giftCount,
+            (select popular_value from talk where talk_id=#{talkId}) as popularValue
+        FROM
+            talk_gift
+        WHERE
+            talk_id = #{talkId}
+    </select>
+
+</mapper>
